@@ -16,6 +16,7 @@ import html
 import io
 import json
 from collections import Counter
+from pathlib import Path
 
 import streamlit as st
 
@@ -30,7 +31,7 @@ st.set_page_config(
     page_title="Echoes｜跨语言信息保真度评估",
     page_icon="🔍",
     layout="wide",
-    initial_sidebar_state="auto",
+    initial_sidebar_state="expanded",
 )
 
 VALUE_NONE = "未指定"
@@ -41,51 +42,51 @@ LANGUAGE_OPTIONS = [VALUE_NONE, "zh", "en", "other"]
 STATUS_META = {
     "preserved": {
         "label": "完整保留",
-        "fg": "#234f3b",
-        "bg": "#dce8de",
-        "bar": "#2f6b4f",
+        "fg": "#8fd0a8",
+        "bg": "rgba(111, 174, 139, .16)",
+        "bar": "#6fae8b",
         "desc": "译文完整表达了原文主张",
     },
     "partial": {
         "label": "部分保留",
-        "fg": "#7a5514",
-        "bg": "#f3e6c9",
-        "bar": "#a9761c",
+        "fg": "#e8c378",
+        "bg": "rgba(217, 164, 65, .16)",
+        "bar": "#d9a441",
         "desc": "主要意思在，但细节有缺失或弱化",
     },
     "omitted": {
         "label": "遗漏",
-        "fg": "#8e2f1d",
-        "bg": "#f3ddd6",
-        "bar": "#c3442a",
+        "fg": "#f0a08c",
+        "bg": "rgba(217, 99, 74, .16)",
+        "bar": "#d9634a",
         "desc": "原文主张在译文中找不到",
     },
     "added": {
         "label": "增添",
-        "fg": "#35586c",
-        "bg": "#e1e9ee",
-        "bar": "#35586c",
+        "fg": "#9cc3d6",
+        "bg": "rgba(127, 168, 189, .16)",
+        "bar": "#7fa8bd",
         "desc": "译文出现原文没有的信息",
     },
     "contradicted": {
         "label": "矛盾",
-        "fg": "#7a2417",
-        "bg": "#f1d3ca",
-        "bar": "#b03a24",
+        "fg": "#f58a72",
+        "bg": "rgba(224, 86, 58, .18)",
+        "bar": "#e0563a",
         "desc": "译文意思与原文相冲突",
     },
     "tone_shift": {
         "label": "语气变化",
-        "fg": "#8a4b00",
-        "bg": "#f6e3cb",
-        "bar": "#b45309",
+        "fg": "#eaa65c",
+        "bg": "rgba(217, 136, 63, .16)",
+        "bar": "#d9883f",
         "desc": "事实相近但立场、语气发生偏移",
     },
     "needs_review": {
         "label": "需复核",
-        "fg": "#575146",
-        "bg": "#ebe5d9",
-        "bar": "#786f60",
+        "fg": "#a8a296",
+        "bg": "rgba(139, 143, 149, .16)",
+        "bar": "#8b8f95",
         "desc": "无法自动判断，需要人工确认",
     },
 }
@@ -108,41 +109,41 @@ CUSTOM_CSS = """
    * var() 映射到这一层，换主题只需改下面的 --semi-* 值。
    */
   :root {
-    --semi-color-primary: #1c1a17;
-    --semi-color-primary-hover: #c3442a;
-    --semi-color-primary-active: #8e2f1d;
-    --semi-color-primary-disabled: #d8cfbf;
-    --semi-color-primary-light-default: #f3ddd6;
-    --semi-color-primary-light-hover: #f7e7e1;
-    --semi-color-primary-light-active: #f1d3ca;
-    --semi-color-focus-border: #1c1a17;
-    --semi-color-bg-0: #f3efe6;
-    --semi-color-bg-1: #faf7ef;
-    --semi-color-bg-2: #fffdf7;
-    --semi-color-bg-3: #ece6da;
-    --semi-color-bg-4: #e4ecdf;
-    --semi-color-text-0: #1c1a17;
-    --semi-color-text-1: #2b2823;
-    --semi-color-text-2: #575146;
-    --semi-color-text-3: #786f60;
-    --semi-color-text-4: #a89d8b;
-    --semi-color-border: #d8cfbf;
-    --semi-color-fill-0: #ece6da;
-    --semi-color-fill-1: #e8e1d4;
-    --semi-color-fill-2: #e4ecdf;
-    --semi-color-success: #2f6b4f;
-    --semi-color-success-hover: #2a5f46;
-    --semi-color-success-active: #234f3b;
-    --semi-color-success-light-default: #dce8de;
-    --semi-color-warning: #a9761c;
-    --semi-color-warning-hover: #96671a;
-    --semi-color-warning-active: #7a5514;
-    --semi-color-warning-light-default: #f3e6c9;
-    --semi-color-danger: #c3442a;
-    --semi-color-danger-hover: #b03a24;
-    --semi-color-danger-active: #8e2f1d;
-    --semi-color-danger-light-default: #f3ddd6;
-    --semi-color-link: #35586c;
+    --semi-color-primary: #faf7ef;
+    --semi-color-primary-hover: #c8a878;
+    --semi-color-primary-active: #a98f68;
+    --semi-color-primary-disabled: #3a3631;
+    --semi-color-primary-light-default: rgba(200, 168, 120, .16);
+    --semi-color-primary-light-hover: rgba(200, 168, 120, .22);
+    --semi-color-primary-light-active: rgba(200, 168, 120, .28);
+    --semi-color-focus-border: #c8a878;
+    --semi-color-bg-0: #0b0b0b;
+    --semi-color-bg-1: #131312;
+    --semi-color-bg-2: #171614;
+    --semi-color-bg-3: #1c1b19;
+    --semi-color-bg-4: #1a1712;
+    --semi-color-text-0: #faf7ef;
+    --semi-color-text-1: #e4e0d8;
+    --semi-color-text-2: #b3aea4;
+    --semi-color-text-3: #8b8f95;
+    --semi-color-text-4: #6b6e73;
+    --semi-color-border: #2a2724;
+    --semi-color-fill-0: #1a1917;
+    --semi-color-fill-1: #201e1b;
+    --semi-color-fill-2: #1a1712;
+    --semi-color-success: #6fae8b;
+    --semi-color-success-hover: #82bd99;
+    --semi-color-success-active: #5a9677;
+    --semi-color-success-light-default: rgba(111, 174, 139, .16);
+    --semi-color-warning: #d9a441;
+    --semi-color-warning-hover: #e3b257;
+    --semi-color-warning-active: #b98a34;
+    --semi-color-warning-light-default: rgba(217, 164, 65, .16);
+    --semi-color-danger: #d9634a;
+    --semi-color-danger-hover: #e3775f;
+    --semi-color-danger-active: #b94f39;
+    --semi-color-danger-light-default: rgba(217, 99, 74, .16);
+    --semi-color-link: #7fa8bd;
     --semi-border-radius-small: 3px;
     --semi-border-radius-medium: 6px;
     --semi-border-radius-large: 12px;
@@ -183,7 +184,16 @@ CUSTOM_CSS = """
     --ec-teal: var(--semi-color-link);
     --ec-hairline: var(--semi-color-border);
     --ec-hairline-soft: var(--semi-color-fill-1);
-    --ec-hairline-strong: #b5a992;
+    --ec-hairline-strong: #3d382f;
+    --ec-accent: #c8a878;
+    --ec-accent-soft: rgba(200, 168, 120, .16);
+    --ec-rule: rgba(250, 247, 239, .16);
+    --ec-rule-strong: rgba(250, 247, 239, .34);
+    --ec-surface-2: var(--semi-color-bg-2);
+    --ec-on-ink: #0b0b0b;
+    --ec-red-ink: #f0a08c;
+    --ec-green-ink: #8fd0a8;
+    --ec-amber-ink: #e8c378;
     --ec-radius-card: var(--semi-border-radius-small);
     --ec-radius-input: var(--semi-border-radius-small);
     --ec-radius-pill: var(--semi-border-radius-small);
@@ -204,8 +214,11 @@ CUSTOM_CSS = """
     font-size: 16px;
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
-    background-image: radial-gradient(rgba(28, 26, 23, .026) 0.6px, transparent 0.6px);
-    background-size: 6px 6px;
+    background-image:
+      radial-gradient(64% 42% at 50% 0%, rgba(179, 154, 114, .11), rgba(11, 11, 11, 0) 72%),
+      radial-gradient(rgba(250, 247, 239, .032) 0.6px, transparent 0.6px);
+    background-size: 100% 100%, 6px 6px;
+    background-repeat: no-repeat, repeat;
   }
 
   .stApp p, .stApp li, .stApp label, .stApp input, .stApp textarea,
@@ -226,17 +239,47 @@ CUSTOM_CSS = """
     display: none !important;
   }
 
+  [data-testid="stToolbar"]:has([data-testid="stExpandSidebarButton"]) {
+    display: flex !important;
+  }
+
+  [data-testid="stExpandSidebarButton"] {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    z-index: 999999;
+    color: var(--ec-ink);
+    background: var(--ec-surface-2);
+    border: 1px solid var(--ec-rule);
+    border-radius: 6px;
+  }
+
   [data-testid="stMainBlockContainer"],
   .block-container {
     max-width: 1320px;
     padding: 22px 40px 80px;
   }
 
+  [data-testid="stAppViewContainer"] {
+    flex-direction: row-reverse;
+  }
+
   [data-testid="stSidebar"] {
+    background: #0e0e0d;
+    border-left: 1px solid var(--ec-hairline);
+  }
+
+  [data-testid="stSidebar"]:not([data-collapsed="true"]) {
     width: 244px !important;
     min-width: 244px !important;
-    background: #efe9dd;
-    border-right: 1px solid var(--ec-hairline);
+  }
+
+  [data-testid="stSidebar"][data-collapsed="true"] {
+    transform: translateX(300px);
+  }
+
+  [data-testid="stSidebarResizeHandle"] {
+    display: none;
   }
 
   [data-testid="stSidebarContent"] {
@@ -254,7 +297,7 @@ CUSTOM_CSS = """
     align-items: end;
     gap: 28px;
     padding: 6px 0 14px;
-    border-bottom: 2px solid var(--ec-ink);
+    border-bottom: 2px solid var(--ec-rule-strong);
   }
 
   .ec-brand {
@@ -270,7 +313,7 @@ CUSTOM_CSS = """
 
   .ec-brand em {
     font-style: normal;
-    color: var(--ec-red);
+    color: var(--ec-accent);
   }
 
   .ec-brand span {
@@ -304,7 +347,7 @@ CUSTOM_CSS = """
 
   .ec-nav a:hover {
     color: var(--ec-red) !important;
-    border-bottom-color: var(--ec-red);
+    border-bottom-color: var(--ec-accent);
   }
 
   .ec-edition {
@@ -322,7 +365,7 @@ CUSTOM_CSS = """
     align-items: center;
     gap: 6px;
     margin-top: 5px;
-    color: var(--ec-green-deep);
+    color: var(--ec-green-ink);
   }
 
   .ec-live::before {
@@ -347,359 +390,6 @@ CUSTOM_CSS = """
     scroll-margin-top: 24px;
   }
 
-  /* ---------- 首屏 ---------- */
-  .st-key-echo-hero {
-    position: relative;
-    background: transparent;
-    border-bottom: 1px solid var(--ec-ink);
-    box-shadow: inset 3px 0 0 var(--ec-red);
-    padding: 42px 0 46px 30px;
-    margin-bottom: 6px;
-    overflow: visible;
-  }
-
-  .st-key-echo-hero [data-testid="stMarkdownContainer"] {
-    position: relative;
-    z-index: 1;
-  }
-
-  .st-key-echo-hero [data-testid="stColumn"]:first-child {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-  }
-
-  .ec-kicker {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 0 0 20px;
-    color: var(--ec-red);
-    font-family: var(--ec-mono);
-    font-size: 10px;
-    font-weight: 500;
-    letter-spacing: 1.6px;
-    text-transform: uppercase;
-  }
-
-  .ec-kicker::before {
-    content: "";
-    width: 26px;
-    height: 1px;
-    background: var(--ec-red);
-  }
-
-  .st-key-echo-hero h1.ec-hero-title {
-    color: var(--ec-ink);
-    font-family: var(--ec-serif);
-    font-size: 62px;
-    font-weight: 500;
-    line-height: 1.06;
-    letter-spacing: -1.6px;
-    margin: 0 0 24px;
-    padding: 0;
-  }
-
-  .ec-hero-title em {
-    font-style: italic;
-    color: var(--ec-red);
-  }
-
-  .ec-hero-lead {
-    color: var(--ec-slate) !important;
-    font-size: 17px !important;
-    line-height: 1.68 !important;
-    max-width: 40em;
-    margin: 0 0 28px !important;
-  }
-
-  .ec-hero-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
-    margin: 0 0 26px;
-  }
-
-  .ec-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    padding: 10px 18px;
-    border: 1px solid var(--ec-ink);
-    border-radius: 2px;
-    font-family: var(--ec-mono);
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: .7px;
-    line-height: 1.2;
-    text-decoration: none !important;
-    transition: background 150ms ease, color 150ms ease,
-      border-color 150ms ease;
-  }
-
-  .ec-btn--primary {
-    background: var(--ec-primary);
-    color: #faf7ef !important;
-  }
-
-  .ec-btn--primary:hover {
-    background: var(--ec-primary-hover);
-    border-color: var(--ec-primary-hover);
-    color: #ffffff !important;
-  }
-
-  .ec-btn--ghost {
-    background: transparent;
-    color: var(--ec-ink) !important;
-  }
-
-  .ec-btn--ghost:hover {
-    background: var(--ec-ink);
-    color: #faf7ef !important;
-  }
-
-  .ec-btn span {
-    font-size: 13px;
-    line-height: 1;
-    opacity: .75;
-  }
-
-  .ec-hero-meta {
-    display: flex;
-    flex-wrap: wrap;
-    max-width: 540px;
-    border-top: 1px solid var(--ec-hairline-strong);
-    padding-top: 11px;
-  }
-
-  .ec-hero-meta span {
-    padding: 0 14px;
-    border-left: 1px solid var(--ec-hairline);
-    color: var(--ec-steel);
-    font-family: var(--ec-mono);
-    font-size: 9px;
-    letter-spacing: .7px;
-    line-height: 1.4;
-    text-transform: uppercase;
-  }
-
-  .ec-hero-meta span:first-child {
-    padding-left: 0;
-    border-left: 0;
-  }
-
-  .ec-hero-caveat {
-    margin: 12px 0 0 !important;
-    color: var(--ec-steel) !important;
-    font-family: var(--ec-mono);
-    font-size: 9px !important;
-    letter-spacing: .3px;
-    line-height: 1.5 !important;
-  }
-
-  .ec-hero-caveat::before {
-    content: "";
-    display: inline-block;
-    width: 5px;
-    height: 5px;
-    margin-right: 7px;
-    background: var(--ec-red);
-    border-radius: 50%;
-    vertical-align: 1px;
-  }
-
-  /* ---------- 校样卡 ---------- */
-  .ec-proof-wrap {
-    padding: 6px 8px 4px 12px;
-  }
-
-  .ec-proof {
-    position: relative;
-    padding: 20px 22px 15px;
-    background: #fffdf7;
-    border: 1px solid var(--ec-ink);
-    box-shadow: 6px 6px 0 rgba(28, 26, 23, .045);
-    transform: rotate(-.35deg);
-  }
-
-  .ec-proof > * {
-    position: relative;
-    z-index: 1;
-  }
-
-  .ec-proof-head {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding-bottom: 9px;
-    margin-bottom: 13px;
-    border-bottom: 1px solid var(--ec-hairline);
-    color: var(--ec-steel);
-    font-family: var(--ec-mono);
-    font-size: 9px;
-    letter-spacing: 1.1px;
-    text-transform: uppercase;
-  }
-
-  .ec-proof-pair {
-    margin-bottom: 14px;
-  }
-
-  .ec-proof-label {
-    margin: 0 0 4px;
-    color: var(--ec-muted);
-    font-family: var(--ec-mono);
-    font-size: 9px;
-    letter-spacing: 1.2px;
-    text-transform: uppercase;
-  }
-
-  .ec-proof-src {
-    margin: 0 0 9px;
-    color: var(--ec-ink);
-    font-family: var(--ec-serif);
-    font-size: 15px;
-    line-height: 1.5;
-  }
-
-  .ec-proof-src mark {
-    padding: 0 2px;
-    background: var(--ec-green-soft);
-    color: var(--ec-green-deep);
-  }
-
-  .ec-proof-tgt {
-    margin: 0 0 8px;
-    color: var(--ec-charcoal);
-    font-size: 14px;
-    line-height: 1.6;
-  }
-
-  .ec-proof-tgt--bad {
-    color: var(--ec-red-deep);
-    text-decoration: line-through;
-    text-decoration-color: var(--ec-red);
-    text-decoration-thickness: 1.5px;
-  }
-
-  .ec-circle {
-    padding: 1px 4px;
-    border: 1.5px solid var(--ec-red);
-    border-radius: 50%;
-    color: var(--ec-red-deep);
-  }
-
-  .ec-mark {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding-top: 6px;
-    border-top: 1px dashed var(--ec-hairline-strong);
-    font-family: var(--ec-mono);
-    font-size: 10px;
-    letter-spacing: .3px;
-  }
-
-  .ec-mark span {
-    font-weight: 600;
-  }
-
-  .ec-mark b {
-    color: var(--ec-steel);
-    font-weight: 400;
-  }
-
-  .ec-mark--ok {
-    color: var(--ec-green-deep);
-  }
-
-  .ec-mark--bad {
-    color: var(--ec-red-deep);
-  }
-
-  .ec-proof-foot {
-    display: flex;
-    align-items: flex-end;
-    gap: 18px;
-    padding-top: 13px;
-    border-top: 1px solid var(--ec-ink);
-  }
-
-  .ec-stamp {
-    flex: 0 0 auto;
-    padding: 5px 9px 6px;
-    border: 2px solid var(--ec-red);
-    color: var(--ec-red);
-    font-family: var(--ec-mono);
-    text-align: center;
-    transform: rotate(-2deg);
-  }
-
-  .ec-stamp b {
-    display: block;
-    font-size: 27px;
-    font-weight: 600;
-    line-height: 1;
-    letter-spacing: -1.2px;
-  }
-
-  .ec-stamp small {
-    font-size: 9px;
-    letter-spacing: 0;
-  }
-
-  .ec-stamp span {
-    display: block;
-    margin-top: 4px;
-    font-size: 8px;
-    font-weight: 500;
-    letter-spacing: 1.2px;
-    text-transform: uppercase;
-  }
-
-  .ec-mini-bars {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  .ec-mini-bar {
-    display: grid;
-    grid-template-columns: 58px 1fr 24px;
-    align-items: center;
-    gap: 7px;
-    margin-bottom: 5px;
-    color: var(--ec-steel);
-    font-family: var(--ec-mono);
-    font-size: 8px;
-    letter-spacing: .2px;
-  }
-
-  .ec-mini-bar span:last-child {
-    color: var(--ec-ink);
-    text-align: right;
-  }
-
-  .ec-mini-track {
-    height: 4px;
-    background: var(--ec-surface-soft);
-  }
-
-  .ec-mini-fill {
-    height: 100%;
-    background: var(--ec-green);
-  }
-
-  .ec-proof-caption {
-    margin-top: 11px;
-    color: var(--ec-muted);
-    font-family: var(--ec-mono);
-    font-size: 8px;
-    letter-spacing: .5px;
-    text-align: right;
-  }
-
   /* ---------- 章节标题 ---------- */
   .ec-sec {
     display: grid;
@@ -714,7 +404,7 @@ CUSTOM_CSS = """
     grid-column: 1;
     grid-row: 1 / span 2;
     padding-top: 9px;
-    color: var(--ec-red);
+    color: var(--ec-accent);
     font-family: var(--ec-mono);
     font-size: 9px;
     font-weight: 500;
@@ -756,218 +446,12 @@ CUSTOM_CSS = """
     letter-spacing: -0.4px;
   }
 
-  /* ---------- 能力表 ---------- */
-  .ec-cap-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    border-top: 2px solid var(--ec-ink);
-  }
-
-  .ec-cap {
-    min-height: 258px;
-    padding: 24px 26px 24px;
-    border-bottom: 1px solid var(--ec-hairline);
-    background: transparent;
-    transition: background 160ms ease;
-  }
-
-  .ec-cap:nth-child(odd) {
-    border-right: 1px solid var(--ec-hairline);
-  }
-
-  .ec-cap:hover {
-    background: rgba(255, 253, 247, .6);
-  }
-
-  .ec-cap-no {
-    margin-bottom: 18px;
-    color: var(--ec-red);
-    font-family: var(--ec-mono);
-    font-size: 10px;
-    letter-spacing: 1.2px;
-  }
-
-  .ec-cap h3 {
-    margin: 0 0 8px;
-    color: var(--ec-ink);
-    font-family: var(--ec-serif);
-    font-size: 24px;
-    font-weight: 600;
-    line-height: 1.2;
-    letter-spacing: -0.3px;
-  }
-
-  .ec-cap p {
-    margin: 0 0 18px;
-    max-width: 34em;
-    color: var(--ec-slate);
-    font-size: 13px;
-    line-height: 1.65;
-  }
-
-  .ec-cap-visual {
-    padding-top: 14px;
-    border-top: 1px solid var(--ec-hairline);
-  }
-
-  .ec-mini-pair {
-    font-family: var(--ec-mono);
-    font-size: 10px;
-    line-height: 1.5;
-  }
-
-  .ec-mini-line {
-    display: flex;
-    gap: 10px;
-    padding: 5px 0;
-    border-bottom: 1px dotted var(--ec-hairline);
-    color: var(--ec-slate);
-  }
-
-  .ec-mini-id {
-    flex: 0 0 22px;
-    color: var(--ec-muted);
-  }
-
-  .ec-mini-line--tgt {
-    color: var(--ec-ink);
-  }
-
-  .ec-mini-tag {
-    margin-left: auto;
-    color: var(--ec-green-deep);
-    white-space: nowrap;
-  }
-
-  .ec-cap-bar {
-    display: grid;
-    grid-template-columns: 72px 1fr 28px;
-    align-items: center;
-    gap: 9px;
-    margin-bottom: 7px;
-    color: var(--ec-steel);
-    font-family: var(--ec-mono);
-    font-size: 10px;
-  }
-
-  .ec-cap-bar span:last-child {
-    color: var(--ec-ink);
-    text-align: right;
-  }
-
-  .ec-cap-bar i {
-    display: block;
-    height: 5px;
-    background: var(--ec-surface-soft);
-  }
-
-  .ec-cap-bar i b {
-    display: block;
-    height: 100%;
-    background: var(--ec-green);
-  }
-
-  .ec-stamp-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-  }
-
-  .ec-stamp-chip {
-    padding: 4px 8px;
-    border: 1px solid;
-    font-family: var(--ec-mono);
-    font-size: 9px;
-    letter-spacing: .3px;
-    line-height: 1.4;
-  }
-
-  .ec-stamp-chip--ok { border-color: #9fbea8; color: var(--ec-green-deep); background: var(--ec-green-soft); }
-  .ec-stamp-chip--warn { border-color: #dcc38d; color: #7a5514; background: var(--ec-amber-soft); }
-  .ec-stamp-chip--bad { border-color: #dfb2a5; color: var(--ec-red-deep); background: var(--ec-red-soft); }
-  .ec-stamp-chip--muted { border-color: var(--ec-hairline-strong); color: var(--ec-steel); background: var(--ec-surface-soft); }
-
-  .ec-mini-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-family: var(--ec-mono);
-    font-size: 9.5px;
-  }
-
-  .ec-mini-table td {
-    padding: 5px 0;
-    border-bottom: 1px solid var(--ec-hairline);
-    color: var(--ec-steel);
-  }
-
-  .ec-mini-table td:last-child {
-    color: var(--ec-ink);
-    text-align: right;
-  }
-
-  /* ---------- 运行步骤 ---------- */
-  .ec-steps {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    border-top: 2px solid var(--ec-ink);
-  }
-
-  .ec-step {
-    padding: 22px 26px 8px 0;
-    border-right: 1px solid var(--ec-hairline);
-  }
-
-  .ec-step:last-child {
-    border-right: 0;
-  }
-
-  .ec-step:not(:first-child) {
-    padding-left: 26px;
-  }
-
-  .ec-step-no {
-    display: inline-grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    margin-bottom: 14px;
-    border: 1px solid var(--ec-ink);
-    border-radius: 50%;
-    color: var(--ec-ink);
-    font-family: var(--ec-mono);
-    font-size: 10px;
-  }
-
-  .ec-step h3 {
-    margin: 0 0 6px;
-    color: var(--ec-ink);
-    font-family: var(--ec-serif);
-    font-size: 21px;
-    font-weight: 600;
-    line-height: 1.25;
-  }
-
-  .ec-step p {
-    margin: 0;
-    color: var(--ec-slate);
-    font-size: 13px;
-    line-height: 1.65;
-  }
-
-  .ec-step code {
-    padding: 1px 4px;
-    background: var(--ec-surface-soft);
-    color: var(--ec-charcoal);
-    font-family: var(--ec-mono);
-    font-size: 11px;
-  }
-
   /* ---------- 试用区 ---------- */
   .st-key-echo-settings {
     padding: 18px 22px;
     background: var(--ec-surface);
     border: 1px solid var(--ec-hairline-strong);
-    border-left: 3px solid var(--ec-red);
+    border-left: 3px solid var(--ec-accent);
     border-radius: 0;
     margin-bottom: 16px;
   }
@@ -995,13 +479,13 @@ CUSTOM_CSS = """
     background: var(--ec-surface);
     border: 1px solid var(--ec-hairline-strong);
     border-radius: 0;
-    box-shadow: 8px 8px 0 rgba(28, 26, 23, .035);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .45);
   }
 
   .ec-result-rule {
     height: 1px;
     margin: 32px 0 4px;
-    background: var(--ec-ink);
+    background: var(--ec-rule-strong);
   }
 
   .ec-muted {
@@ -1013,7 +497,7 @@ CUSTOM_CSS = """
   .ec-note {
     padding: 12px 14px;
     border: 1px solid var(--ec-hairline);
-    border-left: 3px solid var(--ec-red);
+    border-left: 3px solid var(--ec-accent);
     border-radius: 0;
     background: var(--ec-surface);
     color: var(--ec-slate);
@@ -1110,31 +594,31 @@ CUSTOM_CSS = """
 
   .ec-alert-body code {
     padding: 1px 4px;
-    background: rgba(28, 26, 23, .06);
+    background: rgba(250, 247, 239, .08);
     font-family: var(--ec-mono);
     font-size: 11px;
   }
 
   .ec-alert--error {
-    background: #fbf0ec;
-    border-color: #dfb2a5;
-    color: var(--ec-red-deep);
+    background: rgba(217, 99, 74, .10);
+    border-color: rgba(217, 99, 74, .38);
+    color: var(--ec-red-ink);
   }
-  .ec-alert--error .ec-alert-mark { background: var(--ec-red-soft); color: var(--ec-red-deep); }
+  .ec-alert--error .ec-alert-mark { background: var(--ec-red-soft); color: var(--ec-red-ink); }
 
   .ec-alert--success {
-    background: #eef4ed;
-    border-color: #b6cbb9;
-    color: var(--ec-green-deep);
+    background: rgba(111, 174, 139, .10);
+    border-color: rgba(111, 174, 139, .36);
+    color: var(--ec-green-ink);
   }
-  .ec-alert--success .ec-alert-mark { background: var(--ec-green-soft); color: var(--ec-green-deep); }
+  .ec-alert--success .ec-alert-mark { background: var(--ec-green-soft); color: var(--ec-green-ink); }
 
   .ec-alert--warning {
-    background: #faf3e2;
-    border-color: #dcc38d;
-    color: #7a5514;
+    background: rgba(217, 164, 65, .10);
+    border-color: rgba(217, 164, 65, .36);
+    color: var(--ec-amber-ink);
   }
-  .ec-alert--warning .ec-alert-mark { background: var(--ec-amber-soft); color: #7a5514; }
+  .ec-alert--warning .ec-alert-mark { background: var(--ec-amber-soft); color: var(--ec-amber-ink); }
 
   .ec-alert--info {
     background: var(--ec-surface);
@@ -1147,9 +631,9 @@ CUSTOM_CSS = """
   .ec-score {
     position: relative;
     padding: 26px;
-    border: 1px solid var(--ec-ink);
+    border: 1px solid var(--ec-rule);
     border-radius: 0;
-    background: #fffdf7;
+    background: var(--ec-surface-2);
   }
 
   .ec-score::after {
@@ -1269,9 +753,9 @@ CUSTOM_CSS = """
   .ec-card {
     height: 100%;
     padding: 22px;
-    border: 1px solid var(--ec-ink);
+    border: 1px solid var(--ec-rule);
     border-radius: 0;
-    background: #fffdf7;
+    background: var(--ec-surface-2);
   }
 
   .ec-card-head {
@@ -1303,9 +787,9 @@ CUSTOM_CSS = """
   /* ---------- 表格 ---------- */
   .ec-table-wrap {
     overflow-x: auto;
-    border: 1px solid var(--ec-ink);
+    border: 1px solid var(--ec-rule);
     border-radius: 0;
-    background: #fffdf7;
+    background: var(--ec-surface-2);
   }
 
   .ec-table {
@@ -1318,7 +802,7 @@ CUSTOM_CSS = """
 
   .ec-table thead th {
     padding: 10px 12px;
-    border-bottom: 1px solid var(--ec-ink);
+    border-bottom: 1px solid var(--ec-rule-strong);
     background: var(--ec-surface-soft);
     color: var(--ec-steel);
     font-family: var(--ec-mono);
@@ -1338,7 +822,7 @@ CUSTOM_CSS = """
   }
 
   .ec-table tbody tr:last-child td { border-bottom: 0; }
-  .ec-table tbody tr:hover { background: rgba(250, 247, 239, .8); }
+  .ec-table tbody tr:hover { background: rgba(250, 247, 239, .04); }
 
   /* ---------- Streamlit 控件 ---------- */
   .stApp [data-testid="stTextInputRootElement"],
@@ -1346,14 +830,14 @@ CUSTOM_CSS = """
   .stApp [data-testid="stSelectbox"] [role="group"] {
     border: 1px solid var(--ec-hairline-strong) !important;
     border-radius: 2px !important;
-    background: #fffdf7 !important;
+    background: var(--ec-surface-2) !important;
   }
 
   .stApp [data-testid="stTextInputRootElement"]:focus-within,
   .stApp [data-testid="stTextAreaRootElement"]:focus-within,
   .stApp [data-testid="stSelectbox"] [role="group"]:focus-within {
-    border-color: var(--ec-red) !important;
-    box-shadow: 0 0 0 2px rgba(195, 68, 42, .12);
+    border-color: var(--ec-accent) !important;
+    box-shadow: 0 0 0 2px rgba(200, 168, 120, .16);
   }
 
   .stApp [data-baseweb="input"] input,
@@ -1382,7 +866,7 @@ CUSTOM_CSS = """
   .stApp [data-testid="stFileUploader"] button {
     min-height: 42px;
     padding: 9px 18px;
-    border: 1px solid var(--ec-ink);
+    border: 1px solid var(--ec-rule-strong);
     border-radius: 2px;
     background: transparent;
     color: var(--ec-ink);
@@ -1391,8 +875,8 @@ CUSTOM_CSS = """
     font-weight: 500;
     letter-spacing: .4px;
     line-height: 1.3;
-    transition: background 150ms ease, color 150ms ease,
-      border-color 150ms ease;
+    transition: background 180ms ease, color 180ms ease,
+      border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
   }
 
   .stApp .stButton > button:hover,
@@ -1400,26 +884,26 @@ CUSTOM_CSS = """
   .stApp [data-testid="stFileUploader"] button:hover {
     border-color: var(--ec-ink);
     background: var(--ec-ink);
-    color: #faf7ef;
+    color: var(--ec-on-ink);
   }
 
   .stApp button[kind="primary"],
   .stApp [data-testid="stBaseButton-primary"] {
     border-color: var(--ec-ink) !important;
     background: var(--ec-ink) !important;
-    color: #faf7ef !important;
+    color: var(--ec-on-ink) !important;
   }
 
   .stApp button[kind="primary"]:hover,
   .stApp [data-testid="stBaseButton-primary"]:hover {
-    border-color: var(--ec-red) !important;
-    background: var(--ec-red) !important;
-    color: #ffffff !important;
+    border-color: var(--ec-accent) !important;
+    background: var(--ec-accent) !important;
+    color: var(--ec-on-ink) !important;
   }
 
   .stApp button:focus-visible,
   .stApp [data-testid="stDownloadButton"] button:focus-visible {
-    outline: 2px solid var(--ec-red);
+    outline: 2px solid var(--ec-accent);
     outline-offset: 2px;
     box-shadow: none;
   }
@@ -1451,7 +935,7 @@ CUSTOM_CSS = """
     height: 17px;
     border: 1.5px solid var(--ec-hairline-strong);
     border-radius: 2px;
-    background: #fffdf7;
+    background: var(--ec-surface-2);
   }
 
   .stApp [data-testid="stCheckbox"][data-selected="true"] label > div:first-of-type {
@@ -1466,12 +950,12 @@ CUSTOM_CSS = """
 
   .stApp [data-testid="stCheckbox"] svg polyline {
     fill: none;
-    stroke: #faf7ef !important;
+    stroke: var(--ec-on-ink) !important;
     stroke-width: 2.2;
   }
 
   .stApp [data-testid="stCheckbox"] label:focus-within > div:first-of-type {
-    box-shadow: 0 0 0 2px rgba(195, 68, 42, .18);
+    box-shadow: 0 0 0 2px rgba(200, 168, 120, .22);
   }
 
   .stApp [data-testid="stCaptionContainer"] p {
@@ -1487,7 +971,7 @@ CUSTOM_CSS = """
     gap: 0;
     padding: 0;
     border: 0 !important;
-    border-bottom: 1px solid var(--ec-ink) !important;
+    border-bottom: 1px solid var(--ec-rule-strong) !important;
     border-radius: 0;
     background: transparent;
     box-shadow: none;
@@ -1523,7 +1007,7 @@ CUSTOM_CSS = """
   .stApp [data-testid="stTab"][aria-selected="true"] {
     background: transparent !important;
     color: var(--ec-ink) !important;
-    box-shadow: inset 0 -3px 0 var(--ec-red);
+    box-shadow: inset 0 -3px 0 var(--ec-accent);
   }
 
   .stApp [data-testid="stTab"][aria-selected="true"]:hover {
@@ -1567,15 +1051,15 @@ CUSTOM_CSS = """
   }
 
   .stApp [data-testid="stFileUploaderDropzone"]:hover {
-    border-color: var(--ec-red);
-    background: #fbf0ec;
+    border-color: var(--ec-accent);
+    background: rgba(200, 168, 120, .08);
   }
 
   .stApp [data-testid="stMetric"] {
     padding: 20px 22px;
-    border: 1px solid var(--ec-ink);
+    border: 1px solid var(--ec-rule);
     border-radius: 0;
-    background: #fffdf7;
+    background: var(--ec-surface-2);
   }
 
   .stApp [data-testid="stMetricLabel"] p {
@@ -1597,7 +1081,7 @@ CUSTOM_CSS = """
 
   .stApp [data-testid="stDataFrame"] {
     overflow: hidden;
-    border: 1px solid var(--ec-ink);
+    border: 1px solid var(--ec-rule);
     border-radius: 0;
   }
 
@@ -1614,7 +1098,7 @@ CUSTOM_CSS = """
     gap: 12px;
     padding-bottom: 20px;
     margin-bottom: 22px;
-    border-bottom: 2px solid var(--ec-ink);
+    border-bottom: 2px solid var(--ec-rule-strong);
   }
 
   .ec-side-mark {
@@ -1624,7 +1108,7 @@ CUSTOM_CSS = """
     height: 38px;
     border-radius: 0;
     background: var(--ec-ink);
-    color: #faf7ef;
+    color: var(--ec-on-ink);
     font-family: var(--ec-serif);
     font-size: 19px;
     font-weight: 600;
@@ -1657,7 +1141,7 @@ CUSTOM_CSS = """
 
   .ec-side-label {
     margin: 0 0 10px;
-    color: var(--ec-red);
+    color: var(--ec-accent);
     font-family: var(--ec-mono);
     font-size: 9px;
     font-weight: 500;
@@ -1693,7 +1177,7 @@ CUSTOM_CSS = """
   .ec-weight-fill {
     height: 100%;
     border-radius: 0;
-    background: var(--ec-ink);
+    background: var(--ec-accent);
   }
 
   .ec-legend-row {
@@ -1710,23 +1194,6 @@ CUSTOM_CSS = """
   .ec-legend-row:last-child { border-bottom: 0; }
   .ec-legend-row .ec-badge { flex: 0 0 auto; margin-top: 1px; }
 
-  .ec-side-jump {
-    display: inline-block;
-    margin-top: 18px;
-    padding-bottom: 3px;
-    border-bottom: 1px solid var(--ec-red);
-    color: var(--ec-red) !important;
-    font-family: var(--ec-mono);
-    font-size: 10px;
-    letter-spacing: .5px;
-    text-decoration: none !important;
-  }
-
-  .ec-side-jump:hover {
-    background: var(--ec-red);
-    color: #ffffff !important;
-  }
-
   .ec-footer {
     display: flex;
     flex-wrap: wrap;
@@ -1734,7 +1201,7 @@ CUSTOM_CSS = """
     gap: 12px 24px;
     margin-top: 54px;
     padding-top: 14px;
-    border-top: 1px solid var(--ec-ink);
+    border-top: 1px solid var(--ec-rule);
     color: var(--ec-steel);
     font-family: var(--ec-mono);
     font-size: 9px;
@@ -1753,62 +1220,203 @@ CUSTOM_CSS = """
     margin-top: 22px;
     padding: 12px 14px;
     border: 1px solid var(--ec-hairline-strong);
-    border-left: 3px solid var(--ec-red);
+    border-left: 3px solid var(--ec-accent);
     border-radius: 0;
-    background: #f8f4ea;
+    background: rgba(200, 168, 120, .07);
     color: var(--ec-slate);
     font-size: 11px;
     line-height: 1.6;
   }
 
-  @media (max-width: 1100px) {
-    .st-key-echo-hero h1.ec-hero-title { font-size: 50px; }
-    .ec-proof-src { font-size: 13px; }
-    .ec-proof-tgt { font-size: 12px; }
-    .ec-proof { padding: 16px; }
+  /* ---------- 评估页顶部返回条 ---------- */
+  .st-key-echo-app-bar {
+    margin: 4px 0 0;
   }
 
-  @media (max-width: 980px) {
-    .st-key-echo-hero [data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
-    .st-key-echo-hero [data-testid="stColumn"] {
-      width: 100% !important;
-      flex: 1 1 100% !important;
+  .stApp .st-key-back_home .stButton > button,
+  .stApp .st-key-side_back .stButton > button {
+    width: auto;
+    min-height: 36px;
+    padding: 6px 14px;
+    font-size: 10px;
+  }
+
+  /* ---------- 浮现动效 ---------- */
+  @keyframes ec-rise {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes ec-safety {
+    to { opacity: 1; }
+  }
+
+  /* 组件挂载前先藏起来，避免先闪现再动画；1.5s 后无论如何放行。 */
+  .stApp:not(.ec-ready) .ec-masthead,
+  .stApp:not(.ec-ready) .st-key-echo-app-bar,
+  .stApp:not(.ec-ready) .ec-sec,
+  .stApp:not(.ec-ready) .st-key-echo-settings,
+  .stApp:not(.ec-ready) .st-key-echo-single-input,
+  .stApp:not(.ec-ready) .st-key-echo-batch-input {
+    opacity: 0;
+    animation: ec-safety 0s linear 1.5s forwards;
+  }
+
+  .stApp.ec-ready .ec-masthead {
+    animation: ec-rise .7s cubic-bezier(.22, .61, .36, 1) .04s both;
+  }
+
+  .stApp.ec-ready .st-key-echo-app-bar {
+    animation: ec-rise .7s cubic-bezier(.22, .61, .36, 1) .1s both;
+  }
+
+  .stApp.ec-ready .ec-sec {
+    animation: ec-rise .75s cubic-bezier(.22, .61, .36, 1)
+      calc(.16s + var(--ec-i, 0) * 70ms) both;
+  }
+
+  .stApp.ec-ready .ec-result-rule,
+  .stApp.ec-ready .ec-card,
+  .stApp.ec-ready .ec-score,
+  .stApp.ec-ready .ec-meta-row,
+  .stApp.ec-ready .ec-dist-row {
+    animation: ec-rise .6s cubic-bezier(.22, .61, .36, 1) .1s both;
+  }
+
+  /* ---------- 小动画 ---------- */
+  @keyframes ec-grow {
+    from { transform: scaleX(0); }
+    to { transform: none; }
+  }
+
+  @keyframes ec-pop {
+    from { opacity: 0; transform: translateY(10px) scale(.97); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes ec-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(111, 174, 139, .5); }
+    60% { box-shadow: 0 0 0 6px rgba(111, 174, 139, 0); }
+  }
+
+  @keyframes ec-pulse-amber {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(217, 164, 65, .5); }
+    60% { box-shadow: 0 0 0 6px rgba(217, 164, 65, 0); }
+  }
+
+  .ec-meter-fill {
+    transform-origin: left center;
+    animation: ec-grow .9s cubic-bezier(.22, .61, .36, 1) .12s both;
+  }
+
+  .ec-weight-fill {
+    transform-origin: left center;
+    animation: ec-grow 1s cubic-bezier(.22, .61, .36, 1) .2s both;
+  }
+
+  .ec-score .num {
+    animation: ec-pop .7s cubic-bezier(.22, .61, .36, 1) .18s both;
+  }
+
+  .ec-live::before {
+    animation: ec-pulse 2.6s ease-in-out infinite;
+  }
+
+  .ec-live--off::before {
+    animation: ec-pulse-amber 2.6s ease-in-out infinite;
+  }
+
+  .ec-alert-mark {
+    animation: ec-pop .5s cubic-bezier(.22, .61, .36, 1) both;
+  }
+
+  .ec-card,
+  .ec-score {
+    transition: transform .3s cubic-bezier(.22, .61, .36, 1),
+      border-color .3s ease, box-shadow .3s ease;
+  }
+
+  .ec-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--ec-accent);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, .5);
+  }
+
+  .ec-score:hover {
+    border-color: var(--ec-accent);
+  }
+
+  .ec-table tbody tr {
+    transition: background-color .2s ease;
+  }
+
+  .stApp .stButton > button:active,
+  .stApp [data-testid="stDownloadButton"] button:active,
+  .stApp [data-testid="stFileUploader"] button:active {
+    transform: translateY(1px);
+  }
+
+  /* ---------- 下拉弹层 ---------- */
+  [data-baseweb="popover"] [role="listbox"],
+  [data-testid="stSelectboxVirtualDropdown"] {
+    background: var(--ec-surface-2) !important;
+    border: 1px solid var(--ec-rule-strong) !important;
+    border-radius: 2px !important;
+  }
+
+  [data-baseweb="popover"] [role="option"] {
+    background: transparent !important;
+    color: var(--ec-ink) !important;
+    font-family: var(--ec-font);
+    font-size: 13px;
+  }
+
+  [data-baseweb="popover"] [role="option"]:hover,
+  [data-baseweb="popover"] [role="option"][aria-selected="true"] {
+    background: var(--ec-accent-soft) !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stApp:not(.ec-ready) .ec-masthead,
+    .stApp:not(.ec-ready) .st-key-echo-app-bar,
+    .stApp:not(.ec-ready) .ec-sec,
+    .stApp:not(.ec-ready) .st-key-echo-settings,
+    .stApp:not(.ec-ready) .st-key-echo-single-input,
+    .stApp:not(.ec-ready) .st-key-echo-batch-input {
+      opacity: 1;
+      animation: none;
     }
-    .ec-proof-wrap { padding: 24px 0 0; }
+
+    .stApp.ec-ready .ec-masthead,
+    .stApp.ec-ready .st-key-echo-app-bar,
+    .stApp.ec-ready .ec-sec,
+    .stApp.ec-ready .ec-result-rule,
+    .stApp.ec-ready .ec-card,
+    .stApp.ec-ready .ec-score,
+    .stApp.ec-ready .ec-meta-row,
+    .stApp.ec-ready .ec-dist-row {
+      animation: none;
+    }
   }
 
   @media (max-width: 900px) {
     [data-testid="stMainBlockContainer"],
     .block-container { padding: 18px 22px 56px; }
-    .st-key-echo-hero { padding: 32px 0 36px 22px; }
-    .st-key-echo-hero h1.ec-hero-title { font-size: 42px; letter-spacing: -1px; }
     .ec-masthead { grid-template-columns: 1fr auto; }
     .ec-nav { display: none; }
     .ec-sec { grid-template-columns: 1fr; row-gap: 4px; }
     .ec-sec-kicker, .ec-sec h2, .ec-sec p { grid-column: 1; grid-row: auto; }
     .ec-sec-kicker { padding-top: 0; }
     .ec-sec h2 { font-size: 31px; }
-    .ec-cap { min-height: 0; }
   }
 
   @media (max-width: 640px) {
     .ec-masthead { grid-template-columns: 1fr; gap: 10px; }
     .ec-edition { text-align: left; }
-    .st-key-echo-hero { padding: 26px 0 30px 18px; box-shadow: inset 2px 0 0 var(--ec-red); }
-    .st-key-echo-hero h1.ec-hero-title { font-size: 34px; letter-spacing: -.8px; }
-    .ec-hero-lead { font-size: 15px !important; }
-    .ec-proof { transform: none; box-shadow: 6px 6px 0 rgba(28, 26, 23, .07); }
-    .ec-proof-wrap { padding: 18px 0 0; }
-    .ec-cap-grid { grid-template-columns: 1fr; }
-    .ec-cap:nth-child(odd) { border-right: 0; }
-    .ec-steps { grid-template-columns: 1fr; }
-    .ec-step, .ec-step:not(:first-child) { padding: 18px 0; border-right: 0; border-bottom: 1px solid var(--ec-hairline); }
-    .ec-step:last-child { border-bottom: 0; }
     .st-key-echo-single-input,
     .st-key-echo-batch-input,
     .st-key-echo-settings { padding: 16px; }
     .ec-sec h2 { font-size: 27px; }
-    .ec-hero-meta span { padding: 0 9px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1850,15 +1458,15 @@ def _to_ratio(value) -> float:
 def _grade(score) -> tuple[str, str, str]:
     """按综合分给一个等级、前景色和浅底色。"""
     if score is None:
-        return "未评估", "#575146", "#ebe5d9"
+        return "未评估", "#a8a296", "rgba(139, 143, 149, .16)"
     v = float(score)
     if v >= 85:
-        return "优秀", "#234f3b", "#dce8de"
+        return "优秀", "#8fd0a8", "rgba(111, 174, 139, .16)"
     if v >= 70:
-        return "良好", "#35586c", "#e1e9ee"
+        return "良好", "#9cc3d6", "rgba(127, 168, 189, .16)"
     if v >= 55:
-        return "一般", "#7a5514", "#f3e6c9"
-    return "偏低", "#8e2f1d", "#f3ddd6"
+        return "一般", "#e8c378", "rgba(217, 164, 65, .16)"
+    return "偏低", "#f0a08c", "rgba(217, 99, 74, .16)"
 
 
 def _status(status: str) -> dict:
@@ -1874,7 +1482,7 @@ def _badge(status: str) -> str:
     )
 
 
-def _bar_row(label: str, score, weight: float = None, color: str = "#00684a") -> str:
+def _bar_row(label: str, score, weight: float = None, color: str = "#c8a878") -> str:
     """一维分数条：左边名称，中间进度条，右边分数。"""
     ratio = _to_ratio(score)
     weight_text = f"权重 {weight * 100:.0f}%" if weight is not None else ""
@@ -1911,11 +1519,16 @@ def _alert(kind: str, title: str, body: str = "") -> None:
     )
 
 
+_sec_index = 0
+
+
 def _section_header(kicker: str, title: str, description: str = "", *, compact: bool = False) -> None:
+    global _sec_index
+    _sec_index += 1
     klass = "ec-sec ec-sec--compact" if compact else "ec-sec"
     desc = f"<p>{html.escape(description)}</p>" if description else ""
     st.markdown(
-        f'<div class="{klass}">'
+        f'<div class="{klass}" style="--ec-i:{_sec_index}">'
         f'<div class="ec-sec-kicker">{html.escape(kicker)}</div>'
         f"<h2>{html.escape(title)}</h2>{desc}</div>",
         unsafe_allow_html=True,
@@ -1923,7 +1536,75 @@ def _section_header(kicker: str, title: str, description: str = "", *, compact: 
 
 
 # ============================================================
-# 4. 侧边栏：方法说明 + 图例（答辩时评委常问这两块）
+# 4. 视图切换、输入草稿与巴别塔组件
+# ============================================================
+
+VIEW_HOME = "home"
+VIEW_APP = "app"
+
+if "view" not in st.session_state:
+    st.session_state["view"] = VIEW_APP if st.query_params.get("view") == VIEW_APP else VIEW_HOME
+
+
+def _goto(view: str) -> None:
+    """切换首页 / 评估应用，并把视图写进地址栏，方便直接分享链接。"""
+    st.session_state["view"] = view
+    st.query_params["view"] = view
+    st.rerun()
+
+
+_ASSET_DIR = Path(__file__).with_name("assets") / "babel_globe"
+_babel_globe = st.components.v2.component(
+    "babel_globe",
+    html=(_ASSET_DIR / "babel_globe.html").read_text(encoding="utf-8"),
+    css=(_ASSET_DIR / "babel_globe.css").read_text(encoding="utf-8"),
+    js=(_ASSET_DIR / "babel_globe.js").read_text(encoding="utf-8"),
+)
+
+# 进入评估页时给 .stApp 挂上 ec-ready，触发一次性的浮现动效；
+# 组件卸载（回到首页）时摘掉，下次进入重新播放。
+_reveal = st.components.v2.component(
+    "echo_reveal",
+    html="",
+    css="",
+    js=(
+        "export default function (component) {\n"
+        "  var app = document.querySelector('.stApp');\n"
+        "  if (app) { app.classList.add('ec-ready'); }\n"
+        "  return function () {\n"
+        "    if (app) { app.classList.remove('ec-ready'); }\n"
+        "  };\n"
+        "}\n"
+    ),
+)
+
+_DRAFT_KEYS = (
+    "source_title",
+    "source_url",
+    "source_language",
+    "target_language",
+    "source_text",
+    "translated_text",
+    "use_llm",
+)
+
+
+def _seed_draft() -> None:
+    """回到评估页时恢复上次的输入：widget 没渲染的那一轮，状态会被回收。"""
+    draft = st.session_state.get("_draft") or {}
+    for key in _DRAFT_KEYS:
+        if key not in st.session_state and key in draft:
+            st.session_state[key] = draft[key]
+
+
+def _keep_draft() -> None:
+    st.session_state["_draft"] = {
+        key: st.session_state[key] for key in _DRAFT_KEYS if key in st.session_state
+    }
+
+
+# ============================================================
+# 5. 侧边栏：方法说明 + 图例（答辩时评委常问这两块）
 # ============================================================
 
 _weight_rows = [
@@ -1945,206 +1626,127 @@ _sidebar_html = f"""
 {_weights_html}
 <div class="ec-side-label" style="margin-top:24px">状态读法</div>
 <p class="ec-side-key">绿＝保留　琥珀＝弱化<br>红＝遗漏 / 矛盾<br>灰＝需复核</p>
-<a class="ec-side-jump" href="#try">开始试用 →</a>
 """
-with st.sidebar:
-    st.markdown(_sidebar_html, unsafe_allow_html=True)
+if st.session_state["view"] == VIEW_APP:
+    with st.sidebar:
+        st.markdown(_sidebar_html, unsafe_allow_html=True)
+        if st.button("← 返回首页", key="side_back"):
+            _goto(VIEW_HOME)
 
 # ============================================================
-# 5. 报头、首屏、能力与运行方式
+# 6. 报头与首页
 # ============================================================
 
 llm_ready = is_available()
 _llm_state = "MODEL READY" if llm_ready else "SAFE MODE"
 _llm_class = "ec-live" if llm_ready else "ec-live ec-live--off"
 
-st.markdown(
-    f"""
-    <header class="ec-masthead" id="top">
-      <a class="ec-brand" href="#top">Echoes<em>.</em>
-        <span>Cross-lingual fidelity desk</span></a>
-      <nav class="ec-nav">
-        <a href="#capabilities">能查出什么</a>
-        <a href="#method">怎么运行</a>
-        <a href="#try">开始试用</a>
-      </nav>
-      <div class="ec-edition">Specimen 026 · 2026<br>
-        <span class="{_llm_class}">{_llm_state}</span></div>
-    </header>
-    """,
-    unsafe_allow_html=True,
-)
+_HOME_CSS = """
+<style>
+  html, body, .stApp,
+  [data-testid="stAppViewContainer"],
+  [data-testid="stMain"] {
+    background-color: #0b0b0b;
+    background-image: none;
+  }
 
-_PROOF_HTML = """
-<div class="ec-proof-wrap">
-  <div class="ec-proof">
-    <div class="ec-proof-head"><span>Proof / 026</span><span>EN → ZH</span></div>
-    <div class="ec-proof-pair">
-      <div class="ec-proof-label">原文 · S1</div>
-      <p class="ec-proof-src">It's not just you — recent research showed
-        <mark>nature can regulate our sense of time</mark>.</p>
-      <div class="ec-proof-label">译文 · T1</div>
-      <p class="ec-proof-tgt">不仅仅是你，最近的研究表明，大自然可以调节我们的时间感。</p>
-      <div class="ec-mark ec-mark--ok"><span>✓ 完整保留</span><b>置信度 0.99</b></div>
-    </div>
-    <div class="ec-proof-pair">
-      <div class="ec-proof-label">原文 · S2</div>
-      <p class="ec-proof-src">The effect
-        <span class="ec-circle">may be permanent</span>.</p>
-      <div class="ec-proof-label">译文 · T2</div>
-      <p class="ec-proof-tgt ec-proof-tgt--bad">该研究证实这种影响是永久的。</p>
-      <div class="ec-mark ec-mark--bad"><span>✗ 矛盾</span><b>原文只说「可能」</b></div>
-    </div>
-    <div class="ec-proof-foot">
-      <div class="ec-stamp"><b>77.6</b><small>/ 100</small><span>部分走样</span></div>
-      <div class="ec-mini-bars">
-        <div class="ec-mini-bar"><span>主张保留</span>
-          <div class="ec-mini-track"><div class="ec-mini-fill" style="width:75%"></div></div>
-          <span>75</span></div>
-        <div class="ec-mini-bar"><span>细节一致</span>
-          <div class="ec-mini-track"><div class="ec-mini-fill" style="width:76.5%"></div></div>
-          <span>76.5</span></div>
-        <div class="ec-mini-bar"><span>立场语气</span>
-          <div class="ec-mini-track"><div class="ec-mini-fill" style="width:74.5%"></div></div>
-          <span>74.5</span></div>
-        <div class="ec-mini-bar"><span>可追溯</span>
-          <div class="ec-mini-track"><div class="ec-mini-fill" style="width:90%"></div></div>
-          <span>90</span></div>
-      </div>
-    </div>
-    <div class="ec-proof-caption">示意数据 · 展示输出结构，不是真实评分</div>
-  </div>
-</div>
+  [data-testid="stMainBlockContainer"],
+  .block-container {
+    max-width: 1080px;
+    padding: 0 24px 40px;
+  }
+
+  .st-key-echo-babel {
+    padding: 0;
+    min-height: calc(100vh - 40px);
+    justify-content: center;
+  }
+
+  .st-key-babel-hero {
+    background: radial-gradient(46% 54% at 50% 46%,
+      rgba(179, 154, 114, .13), rgba(11, 11, 11, 0) 72%);
+  }
+
+  .st-key-echo-babel .st-key-cta_babel {
+    width: 100% !important;
+    animation: ec-rise 1s cubic-bezier(.22, .61, .36, 1) 2.2s both;
+  }
+
+  .stApp .st-key-cta_babel .stButton > button {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 26px;
+    border: 1px solid rgba(250, 247, 239, .26) !important;
+    border-radius: 999px;
+    background: transparent !important;
+    color: #faf7ef !important;
+    font-size: 11px;
+    letter-spacing: 2.4px;
+    transition: border-color .28s ease, background-color .28s ease,
+      color .28s ease, transform .28s ease;
+  }
+
+  .stApp .st-key-cta_babel .stButton > button:hover {
+    border-color: #faf7ef !important;
+    background: #faf7ef !important;
+    color: #0b0b0b !important;
+    transform: translateY(-1px);
+  }
+</style>
 """
 
-with st.container(key="echo-hero"):
-    hero_left, hero_right = st.columns([1.3, 1.05], gap="large")
-    with hero_left:
-        st.markdown(
-            '<div class="ec-kicker">Specimen 026 · EN → ZH · 传播校验</div>',
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            '<h1 class="ec-hero-title">译文哪里走了样，<br>'
-            '<em>逐条</em>标给你看。</h1>',
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            """
-            <p class="ec-hero-lead">Echoes 把原文和译文拆成一条条事实主张，逐条对齐，
-            用四维评分和七种状态标出保留、弱化、增添与矛盾。为要发布产品文档、
-            README 和更新日志的独立开发者准备。</p>
-            <div class="ec-hero-actions">
-              <a class="ec-btn ec-btn--primary" href="#try">用示例文本试用 <span>↓</span></a>
-              <a class="ec-btn ec-btn--ghost" href="#capabilities">先看它能标出什么</a>
-            </div>
-            <div class="ec-hero-meta">
-              <span>无需安装</span><span>兼容 OpenAI 协议</span>
-              <span>单篇 / CSV 批量</span><span>未配置密钥也能打开</span>
-            </div>
-            <p class="ec-hero-caveat">只比较两段文本之间的信息保真度，不判断原文主张本身是否真实。</p>
-            """,
-            unsafe_allow_html=True,
-        )
-    with hero_right:
-        st.markdown(_PROOF_HTML, unsafe_allow_html=True)
 
-# ---------- 能力 ----------
-st.markdown('<div id="capabilities" class="ec-anchor"></div>', unsafe_allow_html=True)
-_section_header(
-    "01 / 产品能力",
-    "不是笼统的「翻译好不好」，而是每条主张去了哪里。",
-    "首页直接给出你能拿到的证据：主张级对齐、四维加权、七种状态和批量导出。",
-)
-st.markdown(
-    """
-    <div class="ec-cap-grid">
-      <article class="ec-cap">
-        <div class="ec-cap-no">A / ALIGN</div>
-        <h3>主张级对齐</h3>
-        <p>先把两段文本拆成原子主张，再一条条配对。看得到哪句保留、哪句只留了一半、哪句是译文自己加的。</p>
-        <div class="ec-cap-visual ec-mini-pair">
-          <div class="ec-mini-line"><span class="ec-mini-id">S1</span>
-            <span>nature can regulate our sense of time</span></div>
-          <div class="ec-mini-line ec-mini-line--tgt"><span class="ec-mini-id">T1</span>
-            <span>大自然可以调节我们的时间感</span><span class="ec-mini-tag">✓ 保留</span></div>
-        </div>
-      </article>
-      <article class="ec-cap">
-        <div class="ec-cap-no">B / SCORE</div>
-        <h3>四维加权评分</h3>
-        <p>核心主张 35%、事实细节 30%、立场语气 20%、来源可追溯 15%。没有证据的维度不计分，其余重新归一化。</p>
-        <div class="ec-cap-visual">
-          <div class="ec-cap-bar"><span>主张 35%</span><i><b style="width:75%"></b></i><span>75</span></div>
-          <div class="ec-cap-bar"><span>细节 30%</span><i><b style="width:76.5%"></b></i><span>76.5</span></div>
-          <div class="ec-cap-bar"><span>语气 20%</span><i><b style="width:74.5%"></b></i><span>74.5</span></div>
-          <div class="ec-cap-bar"><span>来源 15%</span><i><b style="width:90%"></b></i><span>90</span></div>
-        </div>
-      </article>
-      <article class="ec-cap">
-        <div class="ec-cap-no">C / STATUS</div>
-        <h3>七种状态，一眼定位问题</h3>
-        <p>完整保留、部分保留、遗漏、增添、矛盾、语气变化、需复核。无法判断时明确写「需复核」，不拿 0 分冒充模型判断。</p>
-        <div class="ec-cap-visual ec-stamp-row">
-          <span class="ec-stamp-chip ec-stamp-chip--ok">完整保留</span>
-          <span class="ec-stamp-chip ec-stamp-chip--warn">部分保留</span>
-          <span class="ec-stamp-chip ec-stamp-chip--bad">遗漏</span>
-          <span class="ec-stamp-chip ec-stamp-chip--muted">增添</span>
-          <span class="ec-stamp-chip ec-stamp-chip--bad">矛盾</span>
-          <span class="ec-stamp-chip ec-stamp-chip--warn">语气变化</span>
-          <span class="ec-stamp-chip ec-stamp-chip--muted">需复核</span>
-        </div>
-      </article>
-      <article class="ec-cap">
-        <div class="ec-cap-no">D / BATCH</div>
-        <h3>批量与导出</h3>
-        <p>上传含 <code>source_text</code> / <code>translated_text</code> 的 CSV，一次跑完整个发布批次，输出分布统计、逐样本分数和 JSON。</p>
-        <div class="ec-cap-visual">
-          <table class="ec-mini-table">
-            <tr><td>source_text</td><td>原文</td></tr>
-            <tr><td>translated_text</td><td>译文</td></tr>
-            <tr><td>overall_score</td><td>77.6</td></tr>
-            <tr><td>export</td><td>Markdown / JSON</td></tr>
-          </table>
-        </div>
-      </article>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
+def _masthead(nav_html: str) -> None:
+    """报头：品牌 + 导航 + 版本状态。导航内容随视图变化。"""
+    st.markdown(
+        f"""
+        <header class="ec-masthead" id="top">
+          <a class="ec-brand" href="#top">Echoes<em>.</em>
+            <span>Cross-lingual fidelity desk</span></a>
+          <nav class="ec-nav">{nav_html}</nav>
+          <div class="ec-edition">Specimen 026 · 2026<br>
+            <span class="{_llm_class}">{_llm_state}</span></div>
+        </header>
+        """,
+        unsafe_allow_html=True,
+    )
 
-# ---------- 运行方式 ----------
-st.markdown('<div id="method" class="ec-anchor"></div>', unsafe_allow_html=True)
-_section_header(
-    "02 / 运行方式",
-    "三段，跑完一次检验。",
-    "不训练模型，不建索引；一次请求内完成抽取、对齐和评分，结果始终可以退回人工复核。",
-)
-st.markdown(
-    """
-    <div class="ec-steps">
-      <div class="ec-step">
-        <div class="ec-step-no">01</div>
-        <h3>粘贴或上传</h3>
-        <p>单篇输入两段文本；批量上传含 <code>source_text</code> 和
-        <code>translated_text</code> 两列的 CSV。</p>
-      </div>
-      <div class="ec-step">
-        <div class="ec-step-no">02</div>
-        <h3>抽取并逐条对齐</h3>
-        <p>默认跑两轮对齐降低随机波动；状态或分数不一致时，结果会明确标为「不稳定」。</p>
-      </div>
-      <div class="ec-step">
-        <div class="ec-step-no">03</div>
-        <h3>复核证据并导出</h3>
-        <p>综合分、四维条和逐条明细一起看；可下载 Markdown 报告或完整 JSON。</p>
-      </div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
 
-# ---------- 试用 ----------
+def _footer() -> None:
+    st.markdown(
+        """
+        <footer class="ec-footer">
+          <span>Echoes · 跨语言信息保真度评估</span>
+          <span>只比较两段文本之间的信息，不判断原文真假</span>
+          <span>Specimen 026 · 2026</span>
+        </footer>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+if st.session_state["view"] == VIEW_HOME:
+    st.markdown(_HOME_CSS, unsafe_allow_html=True)
+    with st.container(key="echo-babel"):
+        _babel_globe(key="babel-hero", data={"lon": 55, "cmd": 0, "speed": 0.0045})
+        _, cta_mid, _ = st.columns([1, 0.62, 1], gap="small")
+        with cta_mid:
+            if st.button("进入翻译评估 →", key="cta_babel"):
+                _goto(VIEW_APP)
+    st.stop()
+
+# ---------- 评估应用 ----------
+_sec_index = 0
+_reveal(key="echo_reveal")
+_masthead("")
+with st.container(key="echo-app-bar"):
+    _, bar_right = st.columns([1, 0.14], gap="small")
+    with bar_right:
+        if st.button("← 返回首页", key="back_home"):
+            _goto(VIEW_HOME)
+
+_seed_draft()
+
 st.markdown('<div id="try" class="ec-anchor"></div>', unsafe_allow_html=True)
 _section_header(
     "03 / 开始试用",
@@ -2171,10 +1773,12 @@ with st.container(key="echo-settings"):
             unsafe_allow_html=True,
         )
     with setting_right:
-        use_llm = st.checkbox("使用模型分析", value=llm_ready)
+        if "use_llm" not in st.session_state:
+            st.session_state["use_llm"] = llm_ready
+        use_llm = st.checkbox("使用模型分析", key="use_llm")
 
 # ============================================================
-# 6. 结果展示区（单篇用）
+# 7. 结果展示区（单篇用）
 # ============================================================
 
 
@@ -2253,7 +1857,7 @@ def _render_result(result: dict) -> None:
         "缺少证据的维度不计分，其余维度重新归一化。",
         compact=True,
     )
-    meter_colors = ["#2f6b4f", "#5d8a6f", "#35586c", "#786f60"]
+    meter_colors = ["#c8a878", "#a98f68", "#8b8f95", "#6e6a63"]
     bars = "".join(
         _bar_row(
             item.get("label", key),
@@ -2313,7 +1917,7 @@ def _render_result(result: dict) -> None:
 
 
 # ============================================================
-# 7. 页签一：单篇分析
+# 8. 页签一：单篇分析
 # ============================================================
 
 tab_single, tab_batch = st.tabs(["单篇分析", "CSV 批量"])
@@ -2324,36 +1928,35 @@ with tab_single:
         "原文与译文",
         "输入一段原文和它的译文，逐条查看信息保留情况。",
     )
-    single_result = None
     with st.container(key="echo-single-input"):
         if st.button("载入示例文本", key="load_example"):
-            st.session_state["example_loaded"] = True
+            st.session_state["source_text"] = EXAMPLE_SOURCE
+            st.session_state["translated_text"] = EXAMPLE_TARGET
 
         meta_cols = st.columns([1.1, 1.4, 0.8, 0.8], gap="medium")
         with meta_cols[0]:
-            source_title = st.text_input("原文标题（可选）")
+            source_title = st.text_input("原文标题（可选）", key="source_title")
         with meta_cols[1]:
-            source_url = st.text_input("原文链接（可选）")
+            source_url = st.text_input("原文链接（可选）", key="source_url")
         with meta_cols[2]:
-            source_language = st.selectbox("原文语言", LANGUAGE_OPTIONS, index=0)
+            source_language = st.selectbox("原文语言", LANGUAGE_OPTIONS, key="source_language")
         with meta_cols[3]:
-            target_language = st.selectbox("译文语言", LANGUAGE_OPTIONS, index=0)
+            target_language = st.selectbox("译文语言", LANGUAGE_OPTIONS, key="target_language")
 
-        default_source = EXAMPLE_SOURCE if st.session_state.get("example_loaded") else ""
-        default_target = EXAMPLE_TARGET if st.session_state.get("example_loaded") else ""
         text_cols = st.columns(2, gap="large")
         with text_cols[0]:
-            source_text = st.text_area("原文", value=default_source, height=170)
+            source_text = st.text_area("原文", height=170, key="source_text")
         with text_cols[1]:
-            translated_text = st.text_area("译文", value=default_target, height=170)
+            translated_text = st.text_area("译文", height=170, key="translated_text")
 
         if st.button("开始分析", type="primary", key="run_single"):
+            st.session_state["single_result"] = None
             if not source_text.strip() or not translated_text.strip():
                 _alert("error", "原文和译文都不能为空")
             else:
                 with st.spinner("正在抽取主张、逐条对齐并评分…"):
                     try:
-                        single_result = analyze_pair(
+                        st.session_state["single_result"] = analyze_pair(
                             source_text,
                             translated_text,
                             source_title=source_title,
@@ -2365,11 +1968,11 @@ with tab_single:
                     except Exception as exc:
                         _alert("error", "分析失败", _escaped(exc))
 
-    if single_result is not None:
-        _render_result(single_result)
+    if st.session_state.get("single_result") is not None:
+        _render_result(st.session_state["single_result"])
 
 # ============================================================
-# 8. 页签二：CSV 批量 + 统计可视化
+# 9. 页签二：CSV 批量 + 统计可视化
 # ============================================================
 
 
@@ -2431,7 +2034,7 @@ def _render_batch_results(results: list[dict]) -> None:
 
     with col_b:
         if dimension_sums:
-            meter_colors = ["#2f6b4f", "#5d8a6f", "#35586c", "#786f60"]
+            meter_colors = ["#c8a878", "#a98f68", "#8b8f95", "#6e6a63"]
             avg_body = "".join(
                 _bar_row(
                     dlabel,
@@ -2496,9 +2099,8 @@ with tab_batch:
         "上传 CSV",
         "上传含 source_text 和 translated_text 两列的 CSV，批量分析后直接看到分布统计和逐样本分数。",
     )
-    batch_results = []
     with st.container(key="echo-batch-input"):
-        uploaded = st.file_uploader("上传 CSV", type=["csv"])
+        uploaded = st.file_uploader("上传 CSV", type=["csv"], key="batch_csv")
 
         if uploaded is not None:
             try:
@@ -2513,21 +2115,13 @@ with tab_batch:
                 if st.button("开始批量分析", type="primary", key="run_batch"):
                     with st.spinner(f"正在分析 {len(rows)} 条样本…"):
                         try:
-                            batch_results = analyze_rows(rows, use_llm=use_llm)
+                            st.session_state["batch_results"] = analyze_rows(rows, use_llm=use_llm)
                         except Exception as exc:
                             _alert("error", "批量分析失败", _escaped(exc))
-                            batch_results = []
+                            st.session_state["batch_results"] = []
 
-    if batch_results:
-        _render_batch_results(batch_results)
+    if st.session_state.get("batch_results"):
+        _render_batch_results(st.session_state["batch_results"])
 
-st.markdown(
-    """
-    <footer class="ec-footer">
-      <span>Echoes · 跨语言信息保真度评估</span>
-      <span>只比较两段文本之间的信息，不判断原文真假</span>
-      <span>Specimen 026 · 2026</span>
-    </footer>
-    """,
-    unsafe_allow_html=True,
-)
+_keep_draft()
+_footer()
