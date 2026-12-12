@@ -42,7 +42,7 @@ def test_heuristic_extraction_blocks_alignment_model(monkeypatch):
 
 
 def test_llm_claims_use_complete_json(monkeypatch):
-    def fake_complete_json(system, user):
+    def fake_complete_json(system, user, **kwargs):
         assert "对齐" in system
         return {
             "alignments": [
@@ -91,7 +91,10 @@ def test_offline_pipeline_returns_unassessed_report():
 
 
 def test_mocked_llm_pipeline_scores_end_to_end(monkeypatch):
-    def fake_complete_json(system, user):
+    monkeypatch.setenv("OPENAI_TEMPERATURE", "0.1")
+
+    def fake_complete_json(system, user, **kwargs):
+        assert kwargs.get("temperature") == 0.1
         if "原子主张" in system:
             text = "该研究于2024年发布。" if "研究" in user else "The study was published in 2024."
             return {"claims": [{"text": text, "kind": "fact"}]}
