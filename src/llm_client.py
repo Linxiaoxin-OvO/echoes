@@ -12,6 +12,7 @@
 OPENAI_API_KEY   必填，密钥
 OPENAI_MODEL     可选，默认 gpt-4o-mini
 OPENAI_BASE_URL  可选，兼容 OpenAI 协议的服务地址（国内中转、DeepSeek 等）
+OPENAI_TEMPERATURE 可选，默认 0，范围 0-2；端点拒绝时会自动降为 0 或去掉
 """
 
 from __future__ import annotations
@@ -25,6 +26,8 @@ from typing import Any, Optional
 DEFAULT_MODEL = "gpt-4o-mini"
 DEFAULT_TIMEOUT = 60.0
 DEFAULT_MAX_TOKENS = 4096
+DEFAULT_TEMPERATURE = 0.0
+MAX_TEMPERATURE = 2.0
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +66,21 @@ def _max_tokens() -> int:
     except ValueError:
         return DEFAULT_MAX_TOKENS
     return value if value > 0 else DEFAULT_MAX_TOKENS
+
+
+def configured_temperature() -> float:
+    """读取并规范化模型 temperature；默认 0，允许配置到 2。"""
+    _load_env()
+    raw = (os.getenv("OPENAI_TEMPERATURE") or "").strip()
+    if not raw:
+        return DEFAULT_TEMPERATURE
+    try:
+        value = float(raw)
+    except ValueError:
+        return DEFAULT_TEMPERATURE
+    if value != value:  # NaN
+        return DEFAULT_TEMPERATURE
+    return max(0.0, min(MAX_TEMPERATURE, value))
 
 
 def is_available() -> bool:
@@ -155,6 +173,7 @@ def _chat(
 
     last_error: Optional[Exception] = None
     json_fallback_used = False
+    temperature_fallback_stage = 0
     attempt = 0
     while attempt <= max_retries:
         try:
@@ -180,6 +199,19 @@ def _chat(
                 logger.warning("模型不支持 response_format，已去掉该参数重试一次。")
                 continue
 
+            # temperature 可能不被支持，或端点范围更窄（例如只接受 0-1）。
+            # 先降到 0；若仍然 400，再完全去掉该参数，避免请求直接失败。
+            if status == 400 and "temperature" in request and temperature_fallback_stage < 2:
+                if request["temperature"] != 0.0:
+                    request["temperature"] = 0.0
+                    temperature_fallback_stage = 1
+                    logger.warning("模型拒绝当前 temperature，已降为 0 重试一次。")
+                else:
+                    request.pop("temperature", None)
+                    temperature_fallback_stage = 2
+                    logger.warning("模型不支持 temperature 参数，已去掉该参数重试一次。")
+                continue
+
             if _is_fatal(exc):
                 raise LLMError(f"模型拒绝请求（{_error_label(exc)}）") from exc
             if attempt < max_retries:
@@ -196,10 +228,10 @@ def complete_json(
     system: str,
     user: str,
     *,
-    temperature: float = 0.0,
+    temperature: Optional[float] = None,
     timeout: float = DEFAULT_TIMEOUT,
     max_retries: int = 2,
-    parse_retries: int = 1,
+    parse_retries: int = 2,
     model: Optional[str] = None,
 ) -> dict:
     """请求一段 JSON 并解析成 dict。
@@ -207,9 +239,12 @@ def complete_json(
     失败时抛 LLMError / LLMNotConfigured，调用方必须显式处理，
     不能把"没拿到结果"当成"模型认为没有内容"。
 
-    parse_retries 只作用于"返回的不是合法 JSON"：模型偶尔会夹带解释文字，
+    temperature 省略时读取 OPENAI_TEMPERATURE（默认 0）。parse_retries 只作用于
+    "返回的不是合法 JSON"或空响应：模型偶尔会夹带解释文字或短暂返回空内容，
     再要一次通常就好了。网络层重试由 _chat 负责，这里不重复。
     """
+    if temperature is None:
+        temperature = configured_temperature()
     last_error: Optional[LLMError] = None
     for attempt in range(parse_retries + 1):
         content = _chat(
@@ -235,12 +270,14 @@ def complete_text(
     system: str,
     user: str,
     *,
-    temperature: float = 0.0,
+    temperature: Optional[float] = None,
     timeout: float = DEFAULT_TIMEOUT,
     max_retries: int = 2,
     model: Optional[str] = None,
 ) -> str:
     """请求一段纯文本，用于报告生成这类不需要结构化输出的场景。"""
+    if temperature is None:
+        temperature = configured_temperature()
     return _chat(
         system,
         user,

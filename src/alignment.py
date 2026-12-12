@@ -28,7 +28,7 @@ import os
 import re
 from typing import Optional, TypedDict
 
-from .llm_client import LLMError, complete_json
+from .llm_client import LLMError, complete_json, configured_temperature
 
 ALIGNMENT_STATUSES = (
     "preserved",
@@ -430,6 +430,23 @@ def _values_changed(values: list[Optional[float]]) -> bool:
     return len(normalized) > 1
 
 
+def _majority_median(values: list[Optional[float]], required: int) -> Optional[float]:
+    """只有严格多数轮次给出该字段时才聚合，否则保持未评估。
+
+    None 表示模型明确说“没有证据”，不能当成 0，也不能被另一轮的数值覆盖。
+    否则两轮里只要有一轮给了分，就会把该维度整体带入评分，导致权重覆盖
+    和总分随模型是否漏给分而漂移。
+    """
+    present = [
+        value
+        for value in values
+        if isinstance(value, (int, float)) and not isinstance(value, bool)
+    ]
+    if len(present) < required:
+        return None
+    return _median(present)
+
+
 def _merge_runs(results: list[dict], attempted: int) -> AlignmentResult:
     """合并多轮对齐：多数状态 + 中位数分数，并标记不一致。"""
     per_key: dict[tuple[Optional[str], Optional[str]], list[tuple[dict, dict]]] = {}
@@ -441,6 +458,7 @@ def _merge_runs(results: list[dict], attempted: int) -> AlignmentResult:
     merged: list[AlignmentItem] = []
     status_changes = 0
     score_changes = 0
+    required_evidence = len(results) // 2 + 1
 
     for key, entries in per_key.items():
         items = [item for _, item in entries]
@@ -463,7 +481,11 @@ def _merge_runs(results: list[dict], attempted: int) -> AlignmentResult:
             values = [item.get(field) for item in items]
             if field != "confidence" and _values_changed(values):
                 score_changes += 1
-            scores[field] = _median(values)
+            scores[field] = (
+                _median(values)
+                if field == "confidence"
+                else _majority_median(values, required_evidence)
+            )
 
         reasons = [
             _text(item.get("reason"))
@@ -492,7 +514,7 @@ def _merge_runs(results: list[dict], attempted: int) -> AlignmentResult:
     traceability_values = [result.get("traceability_score") for result in results]
     if _values_changed(traceability_values):
         score_changes += 1
-    traceability_score = _median(traceability_values)
+    traceability_score = _majority_median(traceability_values, required_evidence)
     traceability_reason = next(
         (
             _text(result.get("traceability_reason"))
@@ -566,9 +588,12 @@ _SYSTEM_PROMPT = """你是跨语言信息对齐助手。比较原文主张与译
 - 原文主张在译文中没有对应项时，target_id 为 null、status 为 omitted；译文主张在原文中没有支持时，source_id 为 null、status 为 added。
 - preserved、partial、contradicted、tone_shift 必须同时给出 source_id 和 target_id。
 - omitted 只能用于 source_id 有值、target_id 为 null；added 只能用于 source_id 为 null、target_id 有值。
-- confidence、detail_score、tone_score 取值 0 到 1；没有证据时用 null，不要编造分数。
+- confidence、detail_score、tone_score 取值 0 到 1。
+- detail_score：每条有原文和译文对应项的对齐项都应给出，衡量数字、时间、地点、否定、因果、条件、范围等事实细节是否一致；确实无法判断时才用 null。
+- tone_score：只评估原文中明确存在的立场、态度、确定性、情绪强度或归属语气。原文是中性事实陈述、没有可比较语气时用 null；不要因为“没有变化”就默认给 1.0。
+- 没有证据时用 null，不要编造分数。
 - 每条原文主张和每条译文主张最多使用一次；必须为每条主张给出对齐项，不能漏项。
-- traceability_score 描述引述对象、来源归属和引用线索从原文到译文的保留程度。
+- traceability_score 描述引述对象、来源归属和引用线索从原文到译文的保留程度。只有原文包含明确的引述对象、来源归属或引用线索（如“据 X 报道”“X 表示/称”“according to X”“X reported/said”）时才给分；原文没有这类线索时用 null。不要因为句子有“该研究”“本团队”等普通主语就给分。来源链缺一层应降低评分。
 - 只判断信息保留情况，不判断原文主张本身是否真实。"""
 
 
@@ -628,7 +653,11 @@ def align_claims(
 
     for run_index in range(1, requested_runs + 1):
         try:
-            raw = complete_json(_SYSTEM_PROMPT, user_prompt)
+            raw = complete_json(
+                _SYSTEM_PROMPT,
+                user_prompt,
+                temperature=configured_temperature(),
+            )
         except LLMError as exc:
             run_errors.append(f"第 {run_index} 轮对齐模型调用失败：{exc}")
             continue

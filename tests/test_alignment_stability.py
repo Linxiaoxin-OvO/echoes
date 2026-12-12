@@ -31,7 +31,7 @@ def _item(source_id: str | None, target_id: str | None, status: str, **scores) -
 
 
 def test_missing_coverage_degrades_without_inferring_omission(monkeypatch):
-    def fake_complete_json(system, user):
+    def fake_complete_json(system, user, **kwargs):
         return {
             "alignments": [_item("S1", "T1", "preserved")],
             "traceability_score": 1.0,
@@ -56,7 +56,7 @@ def test_missing_coverage_degrades_without_inferring_omission(monkeypatch):
 
 
 def test_invalid_id_marks_whole_item_needs_review(monkeypatch):
-    def fake_complete_json(system, user):
+    def fake_complete_json(system, user, **kwargs):
         return {
             "alignments": [_item("S99", "T1", "preserved")],
             "traceability_score": 1.0,
@@ -78,7 +78,7 @@ def test_invalid_id_marks_whole_item_needs_review(monkeypatch):
 
 
 def test_single_side_status_must_match_pairing(monkeypatch):
-    def fake_complete_json(system, user):
+    def fake_complete_json(system, user, **kwargs):
         return {
             "alignments": [_item("S1", None, "preserved")],
             "traceability_score": None,
@@ -100,7 +100,7 @@ def test_single_side_status_must_match_pairing(monkeypatch):
 def test_multi_run_disagreement_is_marked_unstable(monkeypatch):
     calls = {"count": 0}
 
-    def fake_complete_json(system, user):
+    def fake_complete_json(system, user, **kwargs):
         calls["count"] += 1
         status = "preserved" if calls["count"] == 1 else "partial"
         return {
@@ -126,7 +126,7 @@ def test_multi_run_disagreement_is_marked_unstable(monkeypatch):
 def test_multi_run_uses_median_scores(monkeypatch):
     calls = {"count": 0}
 
-    def fake_complete_json(system, user):
+    def fake_complete_json(system, user, **kwargs):
         calls["count"] += 1
         detail = 1.0 if calls["count"] == 1 else 0.6
         return {
@@ -150,7 +150,7 @@ def test_multi_run_uses_median_scores(monkeypatch):
 def test_multi_run_confidence_jitter_does_not_mark_unstable(monkeypatch):
     calls = {"count": 0}
 
-    def fake_complete_json(system, user):
+    def fake_complete_json(system, user, **kwargs):
         calls["count"] += 1
         confidence = 1.0 if calls["count"] == 1 else 0.6
         return {
@@ -175,7 +175,7 @@ def test_multi_run_confidence_jitter_does_not_mark_unstable(monkeypatch):
 def test_multi_run_errors_are_reported_and_sanitized(monkeypatch):
     calls = {"count": 0}
 
-    def fake_complete_json(system, user):
+    def fake_complete_json(system, user, **kwargs):
         calls["count"] += 1
         if calls["count"] == 1:
             raise alignment.LLMError("模型拒绝请求（HTTP 400）")
@@ -201,7 +201,7 @@ def test_multi_run_errors_are_reported_and_sanitized(monkeypatch):
 def test_results_are_sorted_and_prompt_order_is_fixed(monkeypatch):
     prompts: list[str] = []
 
-    def fake_complete_json(system, user):
+    def fake_complete_json(system, user, **kwargs):
         prompts.append(user)
         return {
             "alignments": [
@@ -223,3 +223,95 @@ def test_results_are_sorted_and_prompt_order_is_fixed(monkeypatch):
     ids = [(item["source_id"], item["target_id"]) for item in result["alignments"]]
     assert ids == [("S1", "T1"), ("S2", "T2")]
     assert prompts[0].index('"S1"') < prompts[0].index('"S2"')
+
+
+def test_missing_score_in_half_the_runs_is_not_consensus(monkeypatch):
+    calls = {"count": 0}
+
+    def fake_complete_json(system, user, **kwargs):
+        calls["count"] += 1
+        if calls["count"] == 1:
+            return {
+                "alignments": [
+                    _item("S1", "T1", "preserved", tone_score=1.0),
+                ],
+                "traceability_score": 1.0,
+            }
+        return {
+            "alignments": [
+                _item("S1", "T1", "preserved", tone_score=None),
+            ],
+            "traceability_score": None,
+        }
+
+    monkeypatch.setattr(alignment, "complete_json", fake_complete_json)
+    result = alignment.align_claims(
+        [_claim("S1", "原文")],
+        [_claim("T1", "译文")],
+        source_text="原文",
+        target_text="译文",
+        runs=2,
+    )
+
+    assert result["alignments"][0]["status"] == "preserved"
+    assert result["alignments"][0]["detail_score"] == 1.0
+    assert result["alignments"][0]["tone_score"] is None
+    assert result["traceability_score"] is None
+    assert result["unstable"] is True
+
+
+def test_majority_of_three_runs_can_score(monkeypatch):
+    calls = {"count": 0}
+    details = {1: 1.0, 2: 0.8, 3: None}
+
+    def fake_complete_json(system, user, **kwargs):
+        calls["count"] += 1
+        return {
+            "alignments": [
+                _item(
+                    "S1",
+                    "T1",
+                    "preserved",
+                    detail_score=details[calls["count"]],
+                    tone_score=None,
+                )
+            ],
+            "traceability_score": None,
+        }
+
+    monkeypatch.setattr(alignment, "complete_json", fake_complete_json)
+    result = alignment.align_claims(
+        [_claim("S1", "原文")],
+        [_claim("T1", "译文")],
+        source_text="原文",
+        target_text="译文",
+        runs=3,
+    )
+
+    assert result["alignments"][0]["detail_score"] == 0.9
+    assert result["alignments"][0]["tone_score"] is None
+    assert result["traceability_score"] is None
+    assert result["unstable"] is True
+
+
+def test_consistently_missing_scores_stay_unassessed_and_stable(monkeypatch):
+    def fake_complete_json(system, user, **kwargs):
+        return {
+            "alignments": [
+                _item("S1", "T1", "preserved", tone_score=None),
+            ],
+            "traceability_score": None,
+        }
+
+    monkeypatch.setattr(alignment, "complete_json", fake_complete_json)
+    result = alignment.align_claims(
+        [_claim("S1", "原文")],
+        [_claim("T1", "译文")],
+        source_text="原文",
+        target_text="译文",
+        runs=2,
+    )
+
+    assert result["alignments"][0]["tone_score"] is None
+    assert result["traceability_score"] is None
+    assert result["unstable"] is False

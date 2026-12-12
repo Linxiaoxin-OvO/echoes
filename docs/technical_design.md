@@ -31,7 +31,7 @@ Echoes 比较同一信息在原文与译文或转述中的呈现差异。系统�
 
 ## 配置与运行
 
-Python 3.10+ 环境安装 requirements.txt 中的依赖后，在仓库根目录运行 streamlit run app.py。复制 .env.example 为 .env 并设置 OPENAI_API_KEY 可启用模型分析；OPENAI_MODEL 用于指定模型；使用中转、DeepSeek 等兼容服务时必须填写 OPENAI_BASE_URL。ALIGNMENT_RUNS 控制对齐轮数（默认 2，设为 1 可降低成本），OPENAI_MAX_TOKENS 控制输出上限。未设置密钥时应用仍可启动。
+Python 3.10+ 环境安装 requirements.txt 中的依赖后，在仓库根目录运行 streamlit run app.py。复制 .env.example 为 .env 并设置 OPENAI_API_KEY 可启用模型分析；OPENAI_MODEL 用于指定模型；使用中转、DeepSeek 等兼容服务时必须填写 OPENAI_BASE_URL。ALIGNMENT_RUNS 控制对齐轮数（默认 2，设为 1 可降低成本），OPENAI_MAX_TOKENS 控制输出上限，OPENAI_TEMPERATURE 控制采样温度（默认 0，范围 0-2）。若端点不支持 temperature 或取值范围更窄，客户端会先降为 0，仍被拒绝时去除该参数重试。未设置密钥时应用仍可启动。
 
 启用模型后，输入文本会发送到配置的模型服务。不要将密钥、机密文本或未经授权的数据放进示例文件或提交记录。
 

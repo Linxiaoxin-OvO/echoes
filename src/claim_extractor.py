@@ -23,7 +23,7 @@ import re
 import sys
 from typing import Any, Optional
 
-from .llm_client import LLMError, complete_json, is_available
+from .llm_client import LLMError, complete_json, configured_temperature, is_available
 
 CLAIM_KINDS = ("fact", "numeric", "causal", "stance", "attribution")
 MAX_CLAIMS = 30
@@ -280,7 +280,11 @@ def _chunks(text: str, size: int = CHUNK_CHARS) -> list[str]:
 def _extract_with_llm(text: str, prefix: str, language: str, max_claims: int) -> list[dict]:
     raw_claims: list[dict] = []
     for chunk in _chunks(text):
-        data = complete_json(_SYSTEM_PROMPT, _USER_TEMPLATE.format(language=language, text=chunk))
+        data = complete_json(
+            _SYSTEM_PROMPT,
+            _USER_TEMPLATE.format(language=language, text=chunk),
+            temperature=configured_temperature(),
+        )
         raw_claims.extend(normalize_claims(data, prefix="", max_claims=max_claims))
         if len(raw_claims) >= max_claims:
             break
