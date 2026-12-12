@@ -30,7 +30,7 @@ st.set_page_config(
     page_title="Echoes｜跨语言信息保真度评估",
     page_icon="🔍",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 
 VALUE_NONE = "未指定"
@@ -41,51 +41,51 @@ LANGUAGE_OPTIONS = [VALUE_NONE, "zh", "en", "other"]
 STATUS_META = {
     "preserved": {
         "label": "完整保留",
-        "fg": "#00684a",
-        "bg": "#c3f0d2",
-        "bar": "#00684a",
+        "fg": "#234f3b",
+        "bg": "#dce8de",
+        "bar": "#2f6b4f",
         "desc": "译文完整表达了原文主张",
     },
     "partial": {
         "label": "部分保留",
-        "fg": "#946f3f",
-        "bg": "#fff8e0",
-        "bar": "#946f3f",
+        "fg": "#7a5514",
+        "bg": "#f3e6c9",
+        "bar": "#a9761c",
         "desc": "主要意思在，但细节有缺失或弱化",
     },
     "omitted": {
         "label": "遗漏",
-        "fg": "#a51d1d",
-        "bg": "#fde8e8",
-        "bar": "#a51d1d",
+        "fg": "#8e2f1d",
+        "bg": "#f3ddd6",
+        "bar": "#c3442a",
         "desc": "原文主张在译文中找不到",
     },
     "added": {
         "label": "增添",
-        "fg": "#3d4f5b",
-        "bg": "#e8eef0",
-        "bar": "#3d4f5b",
+        "fg": "#35586c",
+        "bg": "#e1e9ee",
+        "bar": "#35586c",
         "desc": "译文出现原文没有的信息",
     },
     "contradicted": {
         "label": "矛盾",
-        "fg": "#7f1d1d",
-        "bg": "#f9dcdc",
-        "bar": "#7f1d1d",
+        "fg": "#7a2417",
+        "bg": "#f1d3ca",
+        "bar": "#b03a24",
         "desc": "译文意思与原文相冲突",
     },
     "tone_shift": {
         "label": "语气变化",
         "fg": "#8a4b00",
-        "bg": "#fdebd7",
+        "bg": "#f6e3cb",
         "bar": "#b45309",
         "desc": "事实相近但立场、语气发生偏移",
     },
     "needs_review": {
         "label": "需复核",
-        "fg": "#5c6c7a",
-        "bg": "#eef1f3",
-        "bar": "#5c6c7a",
+        "fg": "#575146",
+        "bg": "#ebe5d9",
+        "bar": "#786f60",
         "desc": "无法自动判断，需要人工确认",
     },
 }
@@ -100,34 +100,102 @@ EXAMPLE_TARGET = "不仅仅是你，最近的研究表明，大自然可以调�
 
 CUSTOM_CSS = """
 <style>
+  /*
+   * Semi Design token layer.
+   * Semi (https://semi.design) 是字节跳动的 React 组件库；Streamlit 自己持有
+   * React 树，无法直接挂载 Semi 组件，因此这里采用它的语义 token 命名、
+   * 3px 小圆角和组件规格，而不是手写一套组件。项目内的 --ec-* 全部通过
+   * var() 映射到这一层，换主题只需改下面的 --semi-* 值。
+   */
   :root {
-    --ec-canvas: #ffffff;
-    --ec-surface: #f9fbfa;
-    --ec-surface-soft: #f4f7f6;
-    --ec-surface-feature: #e3fcef;
-    --ec-ink: #001e2b;
-    --ec-charcoal: #1c2d38;
-    --ec-slate: #3d4f5b;
-    --ec-steel: #5c6c7a;
-    --ec-muted: #a8b3bc;
-    --ec-green: #00ed64;
-    --ec-green-deep: #00b545;
-    --ec-green-dark: #00684a;
-    --ec-green-soft: #c3f0d2;
-    --ec-teal: #003d4f;
-    --ec-hairline: #e1e5e8;
-    --ec-hairline-soft: #eceff1;
-    --ec-hairline-strong: #c1ccd6;
-    --ec-radius-card: 12px;
-    --ec-radius-input: 8px;
-    --ec-radius-pill: 9999px;
-    --ec-font: "Euclid Circular A", "Inter", "Geist Sans", "Noto Sans SC",
-      "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-    --ec-mono: "Source Code Pro", "JetBrains Mono", ui-monospace, monospace;
+    --semi-color-primary: #1c1a17;
+    --semi-color-primary-hover: #c3442a;
+    --semi-color-primary-active: #8e2f1d;
+    --semi-color-primary-disabled: #d8cfbf;
+    --semi-color-primary-light-default: #f3ddd6;
+    --semi-color-primary-light-hover: #f7e7e1;
+    --semi-color-primary-light-active: #f1d3ca;
+    --semi-color-focus-border: #1c1a17;
+    --semi-color-bg-0: #f3efe6;
+    --semi-color-bg-1: #faf7ef;
+    --semi-color-bg-2: #fffdf7;
+    --semi-color-bg-3: #ece6da;
+    --semi-color-bg-4: #e4ecdf;
+    --semi-color-text-0: #1c1a17;
+    --semi-color-text-1: #2b2823;
+    --semi-color-text-2: #575146;
+    --semi-color-text-3: #786f60;
+    --semi-color-text-4: #a89d8b;
+    --semi-color-border: #d8cfbf;
+    --semi-color-fill-0: #ece6da;
+    --semi-color-fill-1: #e8e1d4;
+    --semi-color-fill-2: #e4ecdf;
+    --semi-color-success: #2f6b4f;
+    --semi-color-success-hover: #2a5f46;
+    --semi-color-success-active: #234f3b;
+    --semi-color-success-light-default: #dce8de;
+    --semi-color-warning: #a9761c;
+    --semi-color-warning-hover: #96671a;
+    --semi-color-warning-active: #7a5514;
+    --semi-color-warning-light-default: #f3e6c9;
+    --semi-color-danger: #c3442a;
+    --semi-color-danger-hover: #b03a24;
+    --semi-color-danger-active: #8e2f1d;
+    --semi-color-danger-light-default: #f3ddd6;
+    --semi-color-link: #35586c;
+    --semi-border-radius-small: 3px;
+    --semi-border-radius-medium: 6px;
+    --semi-border-radius-large: 12px;
+    --semi-border-radius-circle: 50%;
+    --semi-font-family-regular: "Inter", "Segoe UI", "Noto Sans SC",
+      "Microsoft YaHei", system-ui, sans-serif;
+    --semi-font-size-small: 12px;
+    --semi-font-size-regular: 14px;
+    --semi-font-size-medium: 16px;
+    --semi-font-size-large: 20px;
+    --semi-font-size-header-5: 24px;
+    --semi-font-size-header-4: 28px;
+    --semi-font-size-header-3: 32px;
+    --semi-font-size-header-2: 40px;
+    --semi-font-size-header-1: 48px;
+
+    /* 项目别名：所有颜色、圆角、字体都落到上面的 Semi token 层。 */
+    --ec-canvas: var(--semi-color-bg-0);
+    --ec-surface: var(--semi-color-bg-1);
+    --ec-surface-soft: var(--semi-color-fill-0);
+    --ec-surface-feature: var(--semi-color-bg-4);
+    --ec-ink: var(--semi-color-text-0);
+    --ec-primary: var(--semi-color-primary);
+    --ec-primary-hover: var(--semi-color-primary-hover);
+    --ec-charcoal: var(--semi-color-text-1);
+    --ec-slate: var(--semi-color-text-2);
+    --ec-steel: var(--semi-color-text-3);
+    --ec-muted: var(--semi-color-text-4);
+    --ec-red: var(--semi-color-danger);
+    --ec-red-deep: var(--semi-color-danger-active);
+    --ec-red-soft: var(--semi-color-danger-light-default);
+    --ec-green: var(--semi-color-success);
+    --ec-green-deep: var(--semi-color-success-active);
+    --ec-green-dark: var(--semi-color-success);
+    --ec-green-soft: var(--semi-color-success-light-default);
+    --ec-amber: var(--semi-color-warning);
+    --ec-amber-soft: var(--semi-color-warning-light-default);
+    --ec-teal: var(--semi-color-link);
+    --ec-hairline: var(--semi-color-border);
+    --ec-hairline-soft: var(--semi-color-fill-1);
+    --ec-hairline-strong: #b5a992;
+    --ec-radius-card: var(--semi-border-radius-small);
+    --ec-radius-input: var(--semi-border-radius-small);
+    --ec-radius-pill: var(--semi-border-radius-small);
+    --ec-font: var(--semi-font-family-regular);
+    --ec-serif: "Source Serif 4", "Iowan Old Style", "Noto Serif SC",
+      "Songti SC", "SimSun", Georgia, serif;
+    --ec-mono: "JetBrains Mono", "Cascadia Mono", "Source Code Pro",
+      ui-monospace, monospace;
   }
 
   html, body, .stApp {
-    background: var(--ec-canvas);
+    background-color: var(--ec-canvas);
     color: var(--ec-ink);
     font-family: var(--ec-font);
   }
@@ -136,6 +204,8 @@ CUSTOM_CSS = """
     font-size: 16px;
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
+    background-image: radial-gradient(rgba(28, 26, 23, .026) 0.6px, transparent 0.6px);
+    background-size: 6px 6px;
   }
 
   .stApp p, .stApp li, .stApp label, .stApp input, .stApp textarea,
@@ -143,12 +213,10 @@ CUSTOM_CSS = """
     font-family: var(--ec-font);
   }
 
-  .stApp p { color: var(--ec-charcoal); }
-
   [data-testid="stHeader"] {
-    background: rgba(255, 255, 255, .88);
-    backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--ec-hairline-soft);
+    background: transparent;
+    border-bottom: 0;
+    height: 0;
   }
 
   [data-testid="stToolbar"],
@@ -160,321 +228,780 @@ CUSTOM_CSS = """
 
   [data-testid="stMainBlockContainer"],
   .block-container {
-    max-width: 1280px;
-    padding: 32px 32px 80px;
+    max-width: 1320px;
+    padding: 22px 40px 80px;
   }
 
   [data-testid="stSidebar"] {
-    background: var(--ec-surface);
+    width: 244px !important;
+    min-width: 244px !important;
+    background: #efe9dd;
     border-right: 1px solid var(--ec-hairline);
   }
 
   [data-testid="stSidebarContent"] {
-    padding: 28px 22px 40px;
+    padding: 26px 22px 40px;
   }
 
-  /* ---------- 侧边栏 ---------- */
-  .ec-side-brand {
+  [data-testid="stSidebarCollapsedControl"] button {
+    color: var(--ec-ink);
+  }
+
+  /* ---------- 报头 ---------- */
+  .ec-masthead {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: end;
+    gap: 28px;
+    padding: 6px 0 14px;
+    border-bottom: 2px solid var(--ec-ink);
+  }
+
+  .ec-brand {
+    display: inline-block;
+    color: var(--ec-ink) !important;
+    text-decoration: none !important;
+    font-family: var(--ec-serif);
+    font-size: 30px;
+    font-weight: 600;
+    line-height: .9;
+    letter-spacing: -0.8px;
+  }
+
+  .ec-brand em {
+    font-style: normal;
+    color: var(--ec-red);
+  }
+
+  .ec-brand span {
+    display: block;
+    margin-top: 7px;
+    color: var(--ec-steel);
+    font-family: var(--ec-mono);
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+
+  .ec-nav {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding-bottom: 24px;
-    border-bottom: 1px solid var(--ec-hairline);
-    margin-bottom: 24px;
+    gap: 22px;
+    padding-bottom: 2px;
   }
 
-  .ec-side-mark {
-    width: 40px;
-    height: 40px;
-    display: grid;
-    place-items: center;
-    border-radius: var(--ec-radius-card);
-    background: var(--ec-ink);
-    color: var(--ec-green);
-    font-size: 18px;
-    font-weight: 600;
-  }
-
-  .ec-side-name {
-    color: var(--ec-ink);
-    font-size: 18px;
-    font-weight: 600;
-    line-height: 1.2;
-  }
-
-  .ec-side-sub {
-    color: var(--ec-steel);
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: .9px;
-    text-transform: uppercase;
-    margin-top: 3px;
-  }
-
-  .ec-side-copy {
+  .ec-nav a {
     color: var(--ec-slate) !important;
-    font-size: 14px !important;
-    line-height: 1.6 !important;
-    margin: 0 0 24px !important;
-  }
-
-  .ec-side-label {
-    color: var(--ec-steel);
+    font-family: var(--ec-mono);
     font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    margin: 0 0 12px;
+    letter-spacing: .6px;
+    text-decoration: none !important;
+    padding-bottom: 4px;
+    border-bottom: 1px solid transparent;
+    transition: color 140ms ease, border-color 140ms ease;
   }
 
-  .ec-weight-row {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    color: var(--ec-charcoal);
-    font-size: 13px;
-    margin: 12px 0 6px;
+  .ec-nav a:hover {
+    color: var(--ec-red) !important;
+    border-bottom-color: var(--ec-red);
   }
 
-  .ec-weight-row strong {
-    color: var(--ec-ink);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .ec-weight-track {
-    height: 4px;
-    border-radius: var(--ec-radius-pill);
-    background: var(--ec-hairline-soft);
-    overflow: hidden;
-    margin-bottom: 12px;
-  }
-
-  .ec-weight-fill {
-    height: 100%;
-    border-radius: inherit;
-    background: var(--ec-green-dark);
-  }
-
-  .ec-legend-row {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--ec-hairline-soft);
+  .ec-edition {
     color: var(--ec-steel);
-    font-size: 12px;
-    line-height: 1.45;
+    font-family: var(--ec-mono);
+    font-size: 9px;
+    line-height: 1.7;
+    letter-spacing: .7px;
+    text-align: right;
+    text-transform: uppercase;
   }
 
-  .ec-legend-row:last-child { border-bottom: 0; }
-  .ec-legend-row .ec-badge { flex: 0 0 auto; margin-top: 1px; }
-
-  .ec-side-note {
-    margin-top: 24px;
-    padding: 14px 16px;
-    border: 1px solid #bde9cf;
-    border-radius: var(--ec-radius-card);
-    background: var(--ec-surface-feature);
-    color: #00573d;
-    font-size: 12px;
-    line-height: 1.55;
+  .ec-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 5px;
+    color: var(--ec-green-deep);
   }
 
-  /* ---------- Hero ---------- */
+  .ec-live::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    background: var(--ec-green);
+    border-radius: 50%;
+  }
+
+  .ec-live--off {
+    color: var(--ec-amber);
+  }
+
+  .ec-live--off::before {
+    background: var(--ec-amber);
+  }
+
+  .ec-anchor {
+    display: block;
+    height: 0;
+    scroll-margin-top: 24px;
+  }
+
+  /* ---------- 首屏 ---------- */
   .st-key-echo-hero {
     position: relative;
-    overflow: hidden;
-    border-radius: 16px;
-    padding: 48px;
-    background:
-      radial-gradient(80% 120% at 92% 0%, rgba(0, 237, 100, .15), transparent 46%),
-      linear-gradient(132deg, #001e2b 0%, #002b3a 58%, #003d4f 100%);
-    margin-bottom: 24px;
+    background: transparent;
+    border-bottom: 1px solid var(--ec-ink);
+    box-shadow: inset 3px 0 0 var(--ec-red);
+    padding: 42px 0 46px 30px;
+    margin-bottom: 6px;
+    overflow: visible;
   }
 
-  .st-key-echo-hero::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background-image:
-      linear-gradient(rgba(255, 255, 255, .045) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, .045) 1px, transparent 1px);
-    background-size: 44px 44px;
-    mask-image: linear-gradient(90deg, transparent 25%, #000 100%);
-  }
-
-  .st-key-echo-hero [data-testid="stMarkdownContainer"],
-  .st-key-echo-hero [data-testid="stHeadingWithActionElements"] {
+  .st-key-echo-hero [data-testid="stMarkdownContainer"] {
     position: relative;
     z-index: 1;
   }
 
-  .st-key-echo-hero h1 {
-    color: #ffffff;
-    font-size: 44px;
-    font-weight: 500;
-    line-height: 1.2;
-    letter-spacing: -.5px;
-    margin: 10px 0 16px;
-    padding: 0;
-    max-width: 100%;
+  .st-key-echo-hero [data-testid="stColumn"]:first-child {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
   }
 
-  .ec-eyebrow {
-    color: var(--ec-muted);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 1.4px;
+  .ec-kicker {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 20px;
+    color: var(--ec-red);
+    font-family: var(--ec-mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 1.6px;
     text-transform: uppercase;
+  }
+
+  .ec-kicker::before {
+    content: "";
+    width: 26px;
+    height: 1px;
+    background: var(--ec-red);
+  }
+
+  .st-key-echo-hero h1.ec-hero-title {
+    color: var(--ec-ink);
+    font-family: var(--ec-serif);
+    font-size: 62px;
+    font-weight: 500;
+    line-height: 1.06;
+    letter-spacing: -1.6px;
+    margin: 0 0 24px;
+    padding: 0;
+  }
+
+  .ec-hero-title em {
+    font-style: italic;
+    color: var(--ec-red);
   }
 
   .ec-hero-lead {
-    color: #d6dfe3 !important;
-    font-size: 18px !important;
-    line-height: 1.55 !important;
-    max-width: 42em;
-    margin: 0 0 22px !important;
+    color: var(--ec-slate) !important;
+    font-size: 17px !important;
+    line-height: 1.68 !important;
+    max-width: 40em;
+    margin: 0 0 28px !important;
   }
 
-  .ec-tags {
+  .ec-hero-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 26px;
   }
 
-  .ec-tag {
+  .ec-btn {
     display: inline-flex;
     align-items: center;
-    padding: 6px 12px;
-    border: 1px solid rgba(255, 255, 255, .18);
-    border-radius: var(--ec-radius-pill);
-    color: #ffffff;
-    font-size: 12px;
+    gap: 10px;
+    min-height: 44px;
+    padding: 10px 18px;
+    border: 1px solid var(--ec-ink);
+    border-radius: 2px;
+    font-family: var(--ec-mono);
+    font-size: 11px;
     font-weight: 500;
-    line-height: 1.3;
+    letter-spacing: .7px;
+    line-height: 1.2;
+    text-decoration: none !important;
+    transition: background 150ms ease, color 150ms ease,
+      border-color 150ms ease;
   }
 
-  .ec-spec {
+  .ec-btn--primary {
+    background: var(--ec-primary);
+    color: #faf7ef !important;
+  }
+
+  .ec-btn--primary:hover {
+    background: var(--ec-primary-hover);
+    border-color: var(--ec-primary-hover);
+    color: #ffffff !important;
+  }
+
+  .ec-btn--ghost {
+    background: transparent;
+    color: var(--ec-ink) !important;
+  }
+
+  .ec-btn--ghost:hover {
+    background: var(--ec-ink);
+    color: #faf7ef !important;
+  }
+
+  .ec-btn span {
+    font-size: 13px;
+    line-height: 1;
+    opacity: .75;
+  }
+
+  .ec-hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    max-width: 540px;
+    border-top: 1px solid var(--ec-hairline-strong);
+    padding-top: 11px;
+  }
+
+  .ec-hero-meta span {
+    padding: 0 14px;
+    border-left: 1px solid var(--ec-hairline);
+    color: var(--ec-steel);
+    font-family: var(--ec-mono);
+    font-size: 9px;
+    letter-spacing: .7px;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  .ec-hero-meta span:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .ec-hero-caveat {
+    margin: 12px 0 0 !important;
+    color: var(--ec-steel) !important;
+    font-family: var(--ec-mono);
+    font-size: 9px !important;
+    letter-spacing: .3px;
+    line-height: 1.5 !important;
+  }
+
+  .ec-hero-caveat::before {
+    content: "";
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    margin-right: 7px;
+    background: var(--ec-red);
+    border-radius: 50%;
+    vertical-align: 1px;
+  }
+
+  /* ---------- 校样卡 ---------- */
+  .ec-proof-wrap {
+    padding: 6px 8px 4px 12px;
+  }
+
+  .ec-proof {
+    position: relative;
+    padding: 20px 22px 15px;
+    background: #fffdf7;
+    border: 1px solid var(--ec-ink);
+    box-shadow: 6px 6px 0 rgba(28, 26, 23, .045);
+    transform: rotate(-.35deg);
+  }
+
+  .ec-proof > * {
     position: relative;
     z-index: 1;
-    padding: 20px;
-    border: 1px solid rgba(255, 255, 255, .16);
-    border-radius: 16px;
-    background: rgba(0, 104, 74, .28);
   }
 
-  .ec-spec-title {
-    color: var(--ec-muted);
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 1.2px;
-    text-transform: uppercase;
-    margin-bottom: 8px;
-  }
-
-  .ec-spec-row {
+  .ec-proof-head {
     display: flex;
-    align-items: baseline;
     justify-content: space-between;
-    gap: 16px;
-    padding: 12px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, .12);
-  }
-
-  .ec-spec-row:last-child { border-bottom: 0; padding-bottom: 2px; }
-
-  .ec-spec-label {
-    color: var(--ec-muted);
-    font-size: 12px;
-  }
-
-  .ec-spec-value {
-    color: #ffffff;
-    font-size: 18px;
-    font-weight: 500;
-  }
-
-  .ec-spec-value--green { color: var(--ec-green); }
-
-  /* ---------- 通用卡片与章节 ---------- */
-  .st-key-echo-settings,
-  .st-key-echo-single-input,
-  .st-key-echo-batch-input {
-    background: var(--ec-canvas);
-    border: 1px solid var(--ec-hairline);
-    border-radius: var(--ec-radius-card);
-    padding: 24px;
-  }
-
-  .ec-sec {
-    margin: 0 0 20px;
-  }
-
-  .ec-sec-kicker {
-    color: var(--ec-green-dark);
-    font-size: 11px;
-    font-weight: 600;
+    gap: 12px;
+    padding-bottom: 9px;
+    margin-bottom: 13px;
+    border-bottom: 1px solid var(--ec-hairline);
+    color: var(--ec-steel);
+    font-family: var(--ec-mono);
+    font-size: 9px;
     letter-spacing: 1.1px;
     text-transform: uppercase;
   }
 
-  .ec-sec h2 {
+  .ec-proof-pair {
+    margin-bottom: 14px;
+  }
+
+  .ec-proof-label {
+    margin: 0 0 4px;
+    color: var(--ec-muted);
+    font-family: var(--ec-mono);
+    font-size: 9px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+  }
+
+  .ec-proof-src {
+    margin: 0 0 9px;
     color: var(--ec-ink);
-    font-size: 28px;
+    font-family: var(--ec-serif);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .ec-proof-src mark {
+    padding: 0 2px;
+    background: var(--ec-green-soft);
+    color: var(--ec-green-deep);
+  }
+
+  .ec-proof-tgt {
+    margin: 0 0 8px;
+    color: var(--ec-charcoal);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .ec-proof-tgt--bad {
+    color: var(--ec-red-deep);
+    text-decoration: line-through;
+    text-decoration-color: var(--ec-red);
+    text-decoration-thickness: 1.5px;
+  }
+
+  .ec-circle {
+    padding: 1px 4px;
+    border: 1.5px solid var(--ec-red);
+    border-radius: 50%;
+    color: var(--ec-red-deep);
+  }
+
+  .ec-mark {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--ec-hairline-strong);
+    font-family: var(--ec-mono);
+    font-size: 10px;
+    letter-spacing: .3px;
+  }
+
+  .ec-mark span {
+    font-weight: 600;
+  }
+
+  .ec-mark b {
+    color: var(--ec-steel);
+    font-weight: 400;
+  }
+
+  .ec-mark--ok {
+    color: var(--ec-green-deep);
+  }
+
+  .ec-mark--bad {
+    color: var(--ec-red-deep);
+  }
+
+  .ec-proof-foot {
+    display: flex;
+    align-items: flex-end;
+    gap: 18px;
+    padding-top: 13px;
+    border-top: 1px solid var(--ec-ink);
+  }
+
+  .ec-stamp {
+    flex: 0 0 auto;
+    padding: 5px 9px 6px;
+    border: 2px solid var(--ec-red);
+    color: var(--ec-red);
+    font-family: var(--ec-mono);
+    text-align: center;
+    transform: rotate(-2deg);
+  }
+
+  .ec-stamp b {
+    display: block;
+    font-size: 27px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -1.2px;
+  }
+
+  .ec-stamp small {
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+
+  .ec-stamp span {
+    display: block;
+    margin-top: 4px;
+    font-size: 8px;
     font-weight: 500;
-    line-height: 1.3;
-    letter-spacing: -.3px;
-    margin: 6px 0 6px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+  }
+
+  .ec-mini-bars {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .ec-mini-bar {
+    display: grid;
+    grid-template-columns: 58px 1fr 24px;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 5px;
+    color: var(--ec-steel);
+    font-family: var(--ec-mono);
+    font-size: 8px;
+    letter-spacing: .2px;
+  }
+
+  .ec-mini-bar span:last-child {
+    color: var(--ec-ink);
+    text-align: right;
+  }
+
+  .ec-mini-track {
+    height: 4px;
+    background: var(--ec-surface-soft);
+  }
+
+  .ec-mini-fill {
+    height: 100%;
+    background: var(--ec-green);
+  }
+
+  .ec-proof-caption {
+    margin-top: 11px;
+    color: var(--ec-muted);
+    font-family: var(--ec-mono);
+    font-size: 8px;
+    letter-spacing: .5px;
+    text-align: right;
+  }
+
+  /* ---------- 章节标题 ---------- */
+  .ec-sec {
+    display: grid;
+    grid-template-columns: 170px minmax(0, 1fr);
+    column-gap: 28px;
+    row-gap: 6px;
+    margin: 0 0 26px;
+    padding-top: 30px;
+  }
+
+  .ec-sec-kicker {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    padding-top: 9px;
+    color: var(--ec-red);
+    font-family: var(--ec-mono);
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 1.4px;
+    line-height: 1.5;
+    text-transform: uppercase;
+  }
+
+  .ec-sec h2 {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
     padding: 0;
+    color: var(--ec-ink);
+    font-family: var(--ec-serif);
+    font-size: 38px;
+    font-weight: 500;
+    line-height: 1.14;
+    letter-spacing: -0.8px;
   }
 
   .ec-sec p {
-    color: var(--ec-steel);
-    font-size: 14px;
-    line-height: 1.55;
+    grid-column: 2;
+    grid-row: 2;
     margin: 0;
     max-width: 72ch;
+    color: var(--ec-slate);
+    font-size: 14px;
+    line-height: 1.65;
   }
 
-  .ec-sec--compact { margin-bottom: 12px; }
-  .ec-sec--compact h2 { font-size: 22px; }
-
-  .ec-card {
-    height: 100%;
-    padding: 24px;
-    border: 1px solid var(--ec-hairline);
-    border-radius: var(--ec-radius-card);
-    background: var(--ec-canvas);
+  .ec-sec--compact {
+    margin-bottom: 14px;
+    padding-top: 22px;
   }
 
-  .ec-card-head {
+  .ec-sec--compact h2 {
+    font-size: 27px;
+    letter-spacing: -0.4px;
+  }
+
+  /* ---------- 能力表 ---------- */
+  .ec-cap-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-top: 2px solid var(--ec-ink);
+  }
+
+  .ec-cap {
+    min-height: 258px;
+    padding: 24px 26px 24px;
+    border-bottom: 1px solid var(--ec-hairline);
+    background: transparent;
+    transition: background 160ms ease;
+  }
+
+  .ec-cap:nth-child(odd) {
+    border-right: 1px solid var(--ec-hairline);
+  }
+
+  .ec-cap:hover {
+    background: rgba(255, 253, 247, .6);
+  }
+
+  .ec-cap-no {
+    margin-bottom: 18px;
+    color: var(--ec-red);
+    font-family: var(--ec-mono);
+    font-size: 10px;
+    letter-spacing: 1.2px;
+  }
+
+  .ec-cap h3 {
+    margin: 0 0 8px;
+    color: var(--ec-ink);
+    font-family: var(--ec-serif);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.3px;
+  }
+
+  .ec-cap p {
+    margin: 0 0 18px;
+    max-width: 34em;
+    color: var(--ec-slate);
+    font-size: 13px;
+    line-height: 1.65;
+  }
+
+  .ec-cap-visual {
+    padding-top: 14px;
+    border-top: 1px solid var(--ec-hairline);
+  }
+
+  .ec-mini-pair {
+    font-family: var(--ec-mono);
+    font-size: 10px;
+    line-height: 1.5;
+  }
+
+  .ec-mini-line {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 16px;
+    gap: 10px;
+    padding: 5px 0;
+    border-bottom: 1px dotted var(--ec-hairline);
+    color: var(--ec-slate);
+  }
+
+  .ec-mini-id {
+    flex: 0 0 22px;
+    color: var(--ec-muted);
+  }
+
+  .ec-mini-line--tgt {
+    color: var(--ec-ink);
+  }
+
+  .ec-mini-tag {
+    margin-left: auto;
+    color: var(--ec-green-deep);
+    white-space: nowrap;
+  }
+
+  .ec-cap-bar {
+    display: grid;
+    grid-template-columns: 72px 1fr 28px;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 7px;
+    color: var(--ec-steel);
+    font-family: var(--ec-mono);
+    font-size: 10px;
+  }
+
+  .ec-cap-bar span:last-child {
+    color: var(--ec-ink);
+    text-align: right;
+  }
+
+  .ec-cap-bar i {
+    display: block;
+    height: 5px;
+    background: var(--ec-surface-soft);
+  }
+
+  .ec-cap-bar i b {
+    display: block;
+    height: 100%;
+    background: var(--ec-green);
+  }
+
+  .ec-stamp-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .ec-stamp-chip {
+    padding: 4px 8px;
+    border: 1px solid;
+    font-family: var(--ec-mono);
+    font-size: 9px;
+    letter-spacing: .3px;
+    line-height: 1.4;
+  }
+
+  .ec-stamp-chip--ok { border-color: #9fbea8; color: var(--ec-green-deep); background: var(--ec-green-soft); }
+  .ec-stamp-chip--warn { border-color: #dcc38d; color: #7a5514; background: var(--ec-amber-soft); }
+  .ec-stamp-chip--bad { border-color: #dfb2a5; color: var(--ec-red-deep); background: var(--ec-red-soft); }
+  .ec-stamp-chip--muted { border-color: var(--ec-hairline-strong); color: var(--ec-steel); background: var(--ec-surface-soft); }
+
+  .ec-mini-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--ec-mono);
+    font-size: 9.5px;
+  }
+
+  .ec-mini-table td {
+    padding: 5px 0;
+    border-bottom: 1px solid var(--ec-hairline);
+    color: var(--ec-steel);
+  }
+
+  .ec-mini-table td:last-child {
+    color: var(--ec-ink);
+    text-align: right;
+  }
+
+  /* ---------- 运行步骤 ---------- */
+  .ec-steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 2px solid var(--ec-ink);
+  }
+
+  .ec-step {
+    padding: 22px 26px 8px 0;
+    border-right: 1px solid var(--ec-hairline);
+  }
+
+  .ec-step:last-child {
+    border-right: 0;
+  }
+
+  .ec-step:not(:first-child) {
+    padding-left: 26px;
+  }
+
+  .ec-step-no {
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    margin-bottom: 14px;
+    border: 1px solid var(--ec-ink);
+    border-radius: 50%;
+    color: var(--ec-ink);
+    font-family: var(--ec-mono);
+    font-size: 10px;
+  }
+
+  .ec-step h3 {
+    margin: 0 0 6px;
+    color: var(--ec-ink);
+    font-family: var(--ec-serif);
+    font-size: 21px;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .ec-step p {
+    margin: 0;
+    color: var(--ec-slate);
+    font-size: 13px;
+    line-height: 1.65;
+  }
+
+  .ec-step code {
+    padding: 1px 4px;
+    background: var(--ec-surface-soft);
+    color: var(--ec-charcoal);
+    font-family: var(--ec-mono);
+    font-size: 11px;
+  }
+
+  /* ---------- 试用区 ---------- */
+  .st-key-echo-settings {
+    padding: 18px 22px;
+    background: var(--ec-surface);
+    border: 1px solid var(--ec-hairline-strong);
+    border-left: 3px solid var(--ec-red);
+    border-radius: 0;
     margin-bottom: 16px;
   }
 
-  .ec-card-head h3 {
+  .ec-setting-label {
+    margin: 0 0 3px;
     color: var(--ec-ink);
-    font-size: 18px;
-    font-weight: 600;
-    line-height: 1.4;
-    margin: 0;
-    padding: 0;
+    font-family: var(--ec-mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
   }
 
-  .ec-card-head span {
-    color: var(--ec-steel);
-    font-size: 12px;
+  .ec-setting-copy {
+    margin: 0;
+    color: var(--ec-slate);
+    font-size: 13px;
+    line-height: 1.55;
+  }
+
+  .st-key-echo-single-input,
+  .st-key-echo-batch-input {
+    padding: 24px;
+    background: var(--ec-surface);
+    border: 1px solid var(--ec-hairline-strong);
+    border-radius: 0;
+    box-shadow: 8px 8px 0 rgba(28, 26, 23, .035);
   }
 
   .ec-result-rule {
     height: 1px;
-    background: var(--ec-hairline);
-    margin: 32px 0 28px;
+    margin: 32px 0 4px;
+    background: var(--ec-ink);
   }
 
   .ec-muted {
@@ -484,49 +1011,53 @@ CUSTOM_CSS = """
   }
 
   .ec-note {
-    padding: 14px 16px;
+    padding: 12px 14px;
     border: 1px solid var(--ec-hairline);
-    border-left: 3px solid var(--ec-green-dark);
-    border-radius: var(--ec-radius-input);
+    border-left: 3px solid var(--ec-red);
+    border-radius: 0;
     background: var(--ec-surface);
     color: var(--ec-slate);
-    font-size: 13px;
-    line-height: 1.55;
+    font-size: 12px;
+    line-height: 1.6;
   }
 
-  /* ---------- 标签、徽章、提示 ---------- */
+  /* ---------- 状态标签 ---------- */
   .ec-badge {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 4px 10px;
-    border-radius: var(--ec-radius-pill);
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 1.3;
+    padding: 3px 7px;
+    border-radius: 2px;
+    font-family: var(--ec-mono);
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: .3px;
+    line-height: 1.35;
     white-space: nowrap;
   }
 
   .ec-badge::before {
     content: "";
-    width: 6px;
-    height: 6px;
+    width: 5px;
+    height: 5px;
     border-radius: 50%;
     background: currentColor;
-    opacity: .85;
+    opacity: .9;
   }
 
   .ec-chip {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 5px 10px;
-    border: 1px solid var(--ec-hairline);
-    border-radius: var(--ec-radius-pill);
+    padding: 4px 9px;
+    border: 1px solid var(--ec-hairline-strong);
+    border-radius: 2px;
     background: var(--ec-surface);
     color: var(--ec-steel);
-    font-size: 12px;
-    line-height: 1.4;
+    font-family: var(--ec-mono);
+    font-size: 9px;
+    line-height: 1.5;
+    letter-spacing: .2px;
   }
 
   .ec-chip strong {
@@ -537,121 +1068,144 @@ CUSTOM_CSS = """
   .ec-meta-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    margin: 14px 0;
+    gap: 7px;
+    margin: 12px 0;
   }
 
   .ec-alert {
     display: grid;
-    grid-template-columns: 30px 1fr;
-    gap: 12px;
-    padding: 14px 16px;
-    border: 1px solid;
-    border-radius: var(--ec-radius-card);
+    grid-template-columns: 26px 1fr;
+    gap: 11px;
     margin: 10px 0;
+    padding: 12px 14px;
+    border: 1px solid;
+    border-left-width: 3px;
+    border-radius: 0;
   }
 
   .ec-alert-mark {
-    width: 26px;
-    height: 26px;
     display: grid;
     place-items: center;
-    border-radius: 50%;
-    font-size: 13px;
-    font-weight: 700;
+    width: 24px;
+    height: 24px;
+    border-radius: 2px;
+    font-family: var(--ec-mono);
+    font-size: 12px;
+    font-weight: 600;
     line-height: 1;
   }
 
   .ec-alert-title {
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.4;
     margin-bottom: 2px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .2px;
+    line-height: 1.45;
   }
 
   .ec-alert-body {
-    font-size: 13px;
-    line-height: 1.55;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .ec-alert-body code {
+    padding: 1px 4px;
+    background: rgba(28, 26, 23, .06);
+    font-family: var(--ec-mono);
+    font-size: 11px;
   }
 
   .ec-alert--error {
-    background: #fdf1f1;
-    border-color: #f3c6c6;
-    color: #7f1d1d;
+    background: #fbf0ec;
+    border-color: #dfb2a5;
+    color: var(--ec-red-deep);
   }
-  .ec-alert--error .ec-alert-mark { background: #fbe0e0; color: #a51d1d; }
+  .ec-alert--error .ec-alert-mark { background: var(--ec-red-soft); color: var(--ec-red-deep); }
 
   .ec-alert--success {
-    background: #ecfaf1;
-    border-color: #bde9cf;
-    color: #00573d;
+    background: #eef4ed;
+    border-color: #b6cbb9;
+    color: var(--ec-green-deep);
   }
-  .ec-alert--success .ec-alert-mark { background: #d7f5e2; color: #00684a; }
+  .ec-alert--success .ec-alert-mark { background: var(--ec-green-soft); color: var(--ec-green-deep); }
 
   .ec-alert--warning {
-    background: #fff9ea;
-    border-color: #f0dfb3;
-    color: #7a5a2e;
+    background: #faf3e2;
+    border-color: #dcc38d;
+    color: #7a5514;
   }
-  .ec-alert--warning .ec-alert-mark { background: #fdf0cf; color: #946f3f; }
+  .ec-alert--warning .ec-alert-mark { background: var(--ec-amber-soft); color: #7a5514; }
 
   .ec-alert--info {
     background: var(--ec-surface);
-    border-color: var(--ec-hairline);
+    border-color: var(--ec-hairline-strong);
     color: var(--ec-slate);
   }
-  .ec-alert--info .ec-alert-mark { background: #e3ecef; color: #003d4f; }
+  .ec-alert--info .ec-alert-mark { background: var(--ec-surface-soft); color: var(--ec-teal); }
 
-  /* ---------- 综合分 ---------- */
+  /* ---------- 结果卡 ---------- */
   .ec-score {
-    padding: 28px;
-    border: 1px solid var(--ec-hairline);
-    border-radius: 16px;
-    background:
-      radial-gradient(120% 120% at 100% 0%, #f0faf4 0%, transparent 60%),
-      var(--ec-canvas);
+    position: relative;
+    padding: 26px;
+    border: 1px solid var(--ec-ink);
+    border-radius: 0;
+    background: #fffdf7;
+  }
+
+  .ec-score::after {
+    content: "SCORE";
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    color: var(--ec-muted);
+    font-family: var(--ec-mono);
+    font-size: 8px;
+    letter-spacing: 1.5px;
   }
 
   .ec-score-kicker {
     color: var(--ec-steel);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 1px;
+    font-family: var(--ec-mono);
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 1.1px;
     text-transform: uppercase;
   }
 
   .ec-score .num {
-    font-size: 64px;
+    margin: 8px 0 14px;
+    font-family: var(--ec-serif);
+    font-size: 72px;
     font-weight: 500;
-    line-height: 1.05;
-    letter-spacing: -1.5px;
-    margin: 10px 0 14px;
+    line-height: 1;
+    letter-spacing: -2px;
     font-variant-numeric: tabular-nums;
   }
 
   .ec-score .num small {
-    color: var(--ec-muted);
-    font-size: 16px;
-    font-weight: 500;
-    letter-spacing: 0;
     margin-left: 2px;
+    color: var(--ec-muted);
+    font-family: var(--ec-mono);
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0;
   }
 
   .ec-score-foot {
     display: flex;
     align-items: center;
-    gap: 10px;
     flex-wrap: wrap;
+    gap: 9px;
   }
 
   .ec-score-hint {
     color: var(--ec-steel);
-    font-size: 12px;
+    font-family: var(--ec-mono);
+    font-size: 9px;
   }
 
-  /* ---------- 进度条 ---------- */
   .ec-meter {
-    margin: 15px 0;
+    margin: 14px 0;
   }
 
   .ec-meter-head {
@@ -659,39 +1213,41 @@ CUSTOM_CSS = """
     align-items: baseline;
     justify-content: space-between;
     gap: 16px;
-    margin-bottom: 7px;
+    margin-bottom: 6px;
   }
 
   .ec-meter-label {
     color: var(--ec-charcoal);
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 500;
   }
 
   .ec-meter-weight {
+    margin-left: 7px;
     color: var(--ec-steel);
-    font-size: 11px;
+    font-family: var(--ec-mono);
+    font-size: 9px;
     font-weight: 400;
-    margin-left: 6px;
   }
 
   .ec-meter-score {
     color: var(--ec-ink);
-    font-size: 14px;
+    font-family: var(--ec-mono);
+    font-size: 12px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
 
   .ec-meter-track {
-    height: 8px;
-    border-radius: var(--ec-radius-pill);
-    background: var(--ec-surface-soft);
+    height: 6px;
     overflow: hidden;
+    border-radius: 0;
+    background: var(--ec-surface-soft);
   }
 
   .ec-meter-fill {
     height: 100%;
-    border-radius: inherit;
+    border-radius: 0;
     transition: width 180ms ease;
   }
 
@@ -700,67 +1256,104 @@ CUSTOM_CSS = """
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    margin: 14px 0 6px;
+    margin: 12px 0 5px;
   }
 
   .ec-dist-count {
     color: var(--ec-steel);
-    font-size: 12px;
+    font-family: var(--ec-mono);
+    font-size: 9px;
     font-variant-numeric: tabular-nums;
+  }
+
+  .ec-card {
+    height: 100%;
+    padding: 22px;
+    border: 1px solid var(--ec-ink);
+    border-radius: 0;
+    background: #fffdf7;
+  }
+
+  .ec-card-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--ec-hairline);
+  }
+
+  .ec-card-head h3 {
+    margin: 0;
+    padding: 0;
+    color: var(--ec-ink);
+    font-family: var(--ec-serif);
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .ec-card-head span {
+    color: var(--ec-steel);
+    font-family: var(--ec-mono);
+    font-size: 9px;
   }
 
   /* ---------- 表格 ---------- */
   .ec-table-wrap {
     overflow-x: auto;
-    border: 1px solid var(--ec-hairline);
-    border-radius: var(--ec-radius-card);
-    background: var(--ec-canvas);
+    border: 1px solid var(--ec-ink);
+    border-radius: 0;
+    background: #fffdf7;
   }
 
   .ec-table {
     width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-    line-height: 1.5;
     min-width: 900px;
+    border-collapse: collapse;
+    font-size: 12px;
+    line-height: 1.55;
   }
 
   .ec-table thead th {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--ec-ink);
     background: var(--ec-surface-soft);
     color: var(--ec-steel);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: .6px;
+    font-family: var(--ec-mono);
+    font-size: 8px;
+    font-weight: 500;
+    letter-spacing: .8px;
     text-align: left;
-    padding: 12px 14px;
-    border-bottom: 1px solid var(--ec-hairline);
+    text-transform: uppercase;
     white-space: nowrap;
   }
 
   .ec-table td {
-    padding: 14px;
-    color: var(--ec-charcoal);
+    padding: 12px;
     border-bottom: 1px solid var(--ec-hairline-soft);
+    color: var(--ec-charcoal);
     vertical-align: top;
   }
 
   .ec-table tbody tr:last-child td { border-bottom: 0; }
-  .ec-table tbody tr:hover { background: var(--ec-surface); }
+  .ec-table tbody tr:hover { background: rgba(250, 247, 239, .8); }
 
   /* ---------- Streamlit 控件 ---------- */
   .stApp [data-testid="stTextInputRootElement"],
   .stApp [data-testid="stTextAreaRootElement"],
   .stApp [data-testid="stSelectbox"] [role="group"] {
     border: 1px solid var(--ec-hairline-strong) !important;
-    border-radius: var(--ec-radius-input) !important;
-    background: var(--ec-canvas) !important;
+    border-radius: 2px !important;
+    background: #fffdf7 !important;
   }
 
   .stApp [data-testid="stTextInputRootElement"]:focus-within,
   .stApp [data-testid="stTextAreaRootElement"]:focus-within,
   .stApp [data-testid="stSelectbox"] [role="group"]:focus-within {
-    border-color: var(--ec-green-dark) !important;
-    box-shadow: 0 0 0 2px rgba(0, 104, 74, .14);
+    border-color: var(--ec-red) !important;
+    box-shadow: 0 0 0 2px rgba(195, 68, 42, .12);
   }
 
   .stApp [data-baseweb="input"] input,
@@ -768,160 +1361,174 @@ CUSTOM_CSS = """
   .stApp [data-testid="stTextAreaRootElement"] textarea,
   .stApp [data-testid="stSelectbox"] input {
     color: var(--ec-ink) !important;
-    font-size: 15px;
+    font-size: 14px;
   }
 
   .stApp [data-testid="stTextAreaRootElement"] textarea {
     background: transparent !important;
+    line-height: 1.6;
   }
 
   .stApp [data-testid="stWidgetLabel"] p {
-    color: var(--ec-slate);
-    font-size: 13px;
+    color: var(--ec-steel);
+    font-family: var(--ec-mono);
+    font-size: 10px;
     font-weight: 500;
+    letter-spacing: .3px;
   }
 
   .stApp .stButton > button,
   .stApp [data-testid="stDownloadButton"] button,
-  .stApp [data-testid="stFileUploaderDropzone"] button {
-    min-height: 44px;
-    padding: 10px 22px;
-    border: 1px solid var(--ec-hairline-strong);
-    border-radius: var(--ec-radius-pill);
+  .stApp [data-testid="stFileUploader"] button {
+    min-height: 42px;
+    padding: 9px 18px;
+    border: 1px solid var(--ec-ink);
+    border-radius: 2px;
     background: transparent;
     color: var(--ec-ink);
-    font-size: 14px;
-    font-weight: 600;
+    font-family: var(--ec-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .4px;
     line-height: 1.3;
-    transition: background 160ms ease, border-color 160ms ease,
-      box-shadow 160ms ease;
+    transition: background 150ms ease, color 150ms ease,
+      border-color 150ms ease;
   }
 
   .stApp .stButton > button:hover,
   .stApp [data-testid="stDownloadButton"] button:hover,
-  .stApp [data-testid="stFileUploaderDropzone"] button:hover {
+  .stApp [data-testid="stFileUploader"] button:hover {
     border-color: var(--ec-ink);
-    background: var(--ec-surface-soft);
-    box-shadow: 0 4px 12px rgba(0, 30, 43, .08);
+    background: var(--ec-ink);
+    color: #faf7ef;
   }
 
   .stApp button[kind="primary"],
   .stApp [data-testid="stBaseButton-primary"] {
-    border-color: var(--ec-green) !important;
-    background: var(--ec-green) !important;
-    color: var(--ec-ink) !important;
+    border-color: var(--ec-ink) !important;
+    background: var(--ec-ink) !important;
+    color: #faf7ef !important;
   }
 
   .stApp button[kind="primary"]:hover,
   .stApp [data-testid="stBaseButton-primary"]:hover {
-    border-color: var(--ec-green-deep) !important;
-    background: var(--ec-green-deep) !important;
+    border-color: var(--ec-red) !important;
+    background: var(--ec-red) !important;
+    color: #ffffff !important;
   }
 
   .stApp button:focus-visible,
   .stApp [data-testid="stDownloadButton"] button:focus-visible {
-    outline: 2px solid var(--ec-green-dark);
+    outline: 2px solid var(--ec-red);
     outline-offset: 2px;
     box-shadow: none;
   }
 
   .st-key-run_single button,
   .st-key-run_batch button {
-    min-width: 200px;
-    min-height: 48px;
-    padding: 12px 28px;
-    font-size: 15px;
+    min-width: 190px;
+    min-height: 46px;
+    padding: 11px 24px;
+    font-size: 12px;
   }
 
   .st-key-load_example button {
-    min-height: 38px;
-    padding: 7px 16px;
-    font-size: 13px;
+    min-height: 36px;
+    padding: 6px 14px;
+    font-size: 10px;
   }
 
   .stApp [data-testid="stCheckbox"] label p {
     color: var(--ec-ink);
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 600;
   }
 
   .stApp [data-testid="stCheckbox"] label > div:first-of-type {
     display: grid;
     place-items: center;
-    width: 18px;
-    height: 18px;
+    width: 17px;
+    height: 17px;
     border: 1.5px solid var(--ec-hairline-strong);
-    border-radius: 4px;
-    background: var(--ec-canvas);
+    border-radius: 2px;
+    background: #fffdf7;
   }
 
   .stApp [data-testid="stCheckbox"][data-selected="true"] label > div:first-of-type {
-    border-color: var(--ec-green-dark) !important;
-    background: var(--ec-green-dark) !important;
+    border-color: var(--ec-ink) !important;
+    background: var(--ec-ink) !important;
   }
 
   .stApp [data-testid="stCheckbox"] svg {
-    width: 12px;
-    height: 12px;
+    width: 11px;
+    height: 11px;
   }
 
   .stApp [data-testid="stCheckbox"] svg polyline {
     fill: none;
-    stroke: #ffffff !important;
-    stroke-width: 2;
+    stroke: #faf7ef !important;
+    stroke-width: 2.2;
   }
 
   .stApp [data-testid="stCheckbox"] label:focus-within > div:first-of-type {
-    box-shadow: 0 0 0 2px rgba(0, 104, 74, .22);
+    box-shadow: 0 0 0 2px rgba(195, 68, 42, .18);
   }
 
   .stApp [data-testid="stCaptionContainer"] p {
     color: var(--ec-steel);
-    font-size: 12px;
+    font-family: var(--ec-mono);
+    font-size: 9px;
+    letter-spacing: .3px;
     line-height: 1.5;
   }
 
   .stApp [data-testid="stTabs"] [role="tablist"] {
-    width: fit-content !important;
-    gap: 4px;
-    padding: 4px;
-    border: 1px solid var(--ec-hairline) !important;
-    border-bottom: 1px solid var(--ec-hairline) !important;
-    border-radius: var(--ec-radius-pill);
-    background: var(--ec-surface-soft);
+    width: 100% !important;
+    gap: 0;
+    padding: 0;
+    border: 0 !important;
+    border-bottom: 1px solid var(--ec-ink) !important;
+    border-radius: 0;
+    background: transparent;
     box-shadow: none;
   }
 
   .stApp [data-testid="stTab"] {
-    min-height: 38px;
-    padding: 7px 20px;
+    min-height: 44px;
+    margin-right: 28px;
+    padding: 10px 2px;
     border: 0 !important;
-    border-radius: var(--ec-radius-pill);
+    border-radius: 0;
     background: transparent;
     color: var(--ec-steel);
     cursor: pointer;
-    transition: background 160ms ease, color 160ms ease;
+    transition: color 150ms ease, box-shadow 150ms ease;
   }
 
   .stApp [data-testid="stTab"] p {
     margin: 0 !important;
     color: inherit !important;
-    font-size: 14px !important;
-    font-weight: 600 !important;
+    font-family: var(--ec-mono) !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    letter-spacing: .6px !important;
+    text-transform: uppercase;
   }
 
   .stApp [data-testid="stTab"]:hover {
-    color: var(--ec-ink) !important;
-    background: rgba(255, 255, 255, .78);
+    background: transparent !important;
+    color: var(--ec-red) !important;
   }
 
   .stApp [data-testid="stTab"][aria-selected="true"] {
-    background: var(--ec-ink) !important;
-    color: #ffffff !important;
+    background: transparent !important;
+    color: var(--ec-ink) !important;
+    box-shadow: inset 0 -3px 0 var(--ec-red);
   }
 
   .stApp [data-testid="stTab"][aria-selected="true"]:hover {
-    background: var(--ec-ink) !important;
+    background: transparent !important;
+    color: var(--ec-ink) !important;
   }
 
   .stApp [data-testid="stTab"] .react-aria-SelectionIndicator {
@@ -929,86 +1536,279 @@ CUSTOM_CSS = """
   }
 
   .stApp [data-testid="stTabPanel"] {
-    padding-top: 28px;
+    padding-top: 26px;
   }
 
   .stApp [data-testid="stExpander"] details {
-    border: 1px solid var(--ec-hairline);
-    border-radius: var(--ec-radius-card);
-    background: var(--ec-canvas);
     overflow: hidden;
-  }
-
-  .stApp [data-testid="stExpander"] summary {
-    padding: 14px 18px;
-    color: var(--ec-ink);
-    font-size: 14px;
-    font-weight: 600;
-  }
-
-  .stApp [data-testid="stExpander"] summary:hover {
+    border: 1px solid var(--ec-hairline-strong);
+    border-radius: 0;
     background: var(--ec-surface);
   }
 
+  .stApp [data-testid="stExpander"] summary {
+    padding: 13px 16px;
+    color: var(--ec-ink);
+    font-family: var(--ec-mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: .4px;
+  }
+
+  .stApp [data-testid="stExpander"] summary:hover {
+    background: var(--ec-surface-soft);
+  }
+
   .stApp [data-testid="stFileUploaderDropzone"] {
-    padding: 28px;
+    padding: 26px;
     border: 1px dashed var(--ec-hairline-strong);
-    border-radius: var(--ec-radius-card);
+    border-radius: 2px;
     background: var(--ec-surface);
   }
 
   .stApp [data-testid="stFileUploaderDropzone"]:hover {
-    border-color: var(--ec-green-dark);
-    background: var(--ec-surface-feature);
+    border-color: var(--ec-red);
+    background: #fbf0ec;
   }
 
   .stApp [data-testid="stMetric"] {
-    padding: 20px 24px;
-    border: 1px solid var(--ec-hairline);
-    border-radius: var(--ec-radius-card);
-    background: var(--ec-canvas);
+    padding: 20px 22px;
+    border: 1px solid var(--ec-ink);
+    border-radius: 0;
+    background: #fffdf7;
   }
 
   .stApp [data-testid="stMetricLabel"] p {
     color: var(--ec-steel);
-    font-size: 13px;
-    font-weight: 500;
+    font-family: var(--ec-mono);
+    font-size: 9px;
+    letter-spacing: .6px;
+    text-transform: uppercase;
   }
 
   .stApp [data-testid="stMetricValue"] {
     color: var(--ec-ink);
-    font-size: 36px;
+    font-family: var(--ec-serif);
+    font-size: 40px;
     font-weight: 500;
-    letter-spacing: -.5px;
+    letter-spacing: -1px;
     font-variant-numeric: tabular-nums;
   }
 
   .stApp [data-testid="stDataFrame"] {
-    border: 1px solid var(--ec-hairline);
-    border-radius: var(--ec-radius-card);
     overflow: hidden;
+    border: 1px solid var(--ec-ink);
+    border-radius: 0;
   }
 
   .stApp [data-testid="stSpinner"] p {
     color: var(--ec-steel);
-    font-size: 13px;
+    font-family: var(--ec-mono);
+    font-size: 10px;
+  }
+
+  /* ---------- 侧边栏 ---------- */
+  .ec-side-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 20px;
+    margin-bottom: 22px;
+    border-bottom: 2px solid var(--ec-ink);
+  }
+
+  .ec-side-mark {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 0;
+    background: var(--ec-ink);
+    color: #faf7ef;
+    font-family: var(--ec-serif);
+    font-size: 19px;
+    font-weight: 600;
+  }
+
+  .ec-side-name {
+    color: var(--ec-ink);
+    font-family: var(--ec-serif);
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  .ec-side-sub {
+    margin-top: 3px;
+    color: var(--ec-steel);
+    font-family: var(--ec-mono);
+    font-size: 8px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .ec-side-copy {
+    margin: 0 0 22px !important;
+    color: var(--ec-slate) !important;
+    font-size: 13px !important;
+    line-height: 1.65 !important;
+  }
+
+  .ec-side-label {
+    margin: 0 0 10px;
+    color: var(--ec-red);
+    font-family: var(--ec-mono);
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+  }
+
+  .ec-weight-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 10px 0 5px;
+    color: var(--ec-charcoal);
+    font-size: 12px;
+  }
+
+  .ec-weight-row strong {
+    color: var(--ec-ink);
+    font-family: var(--ec-mono);
+    font-size: 10px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ec-weight-track {
+    height: 3px;
+    margin-bottom: 10px;
+    overflow: hidden;
+    border-radius: 0;
+    background: var(--ec-hairline);
+  }
+
+  .ec-weight-fill {
+    height: 100%;
+    border-radius: 0;
+    background: var(--ec-ink);
+  }
+
+  .ec-legend-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 7px 0;
+    border-bottom: 1px dotted var(--ec-hairline);
+    color: var(--ec-steel);
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .ec-legend-row:last-child { border-bottom: 0; }
+  .ec-legend-row .ec-badge { flex: 0 0 auto; margin-top: 1px; }
+
+  .ec-side-jump {
+    display: inline-block;
+    margin-top: 18px;
+    padding-bottom: 3px;
+    border-bottom: 1px solid var(--ec-red);
+    color: var(--ec-red) !important;
+    font-family: var(--ec-mono);
+    font-size: 10px;
+    letter-spacing: .5px;
+    text-decoration: none !important;
+  }
+
+  .ec-side-jump:hover {
+    background: var(--ec-red);
+    color: #ffffff !important;
+  }
+
+  .ec-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px 24px;
+    margin-top: 54px;
+    padding-top: 14px;
+    border-top: 1px solid var(--ec-ink);
+    color: var(--ec-steel);
+    font-family: var(--ec-mono);
+    font-size: 9px;
+    letter-spacing: .4px;
+    line-height: 1.6;
+  }
+
+  .ec-side-key {
+    margin: 0;
+    color: var(--ec-slate);
+    font-size: 11px;
+    line-height: 1.7;
+  }
+
+  .ec-side-note {
+    margin-top: 22px;
+    padding: 12px 14px;
+    border: 1px solid var(--ec-hairline-strong);
+    border-left: 3px solid var(--ec-red);
+    border-radius: 0;
+    background: #f8f4ea;
+    color: var(--ec-slate);
+    font-size: 11px;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 1100px) {
+    .st-key-echo-hero h1.ec-hero-title { font-size: 50px; }
+    .ec-proof-src { font-size: 13px; }
+    .ec-proof-tgt { font-size: 12px; }
+    .ec-proof { padding: 16px; }
+  }
+
+  @media (max-width: 980px) {
+    .st-key-echo-hero [data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
+    .st-key-echo-hero [data-testid="stColumn"] {
+      width: 100% !important;
+      flex: 1 1 100% !important;
+    }
+    .ec-proof-wrap { padding: 24px 0 0; }
   }
 
   @media (max-width: 900px) {
     [data-testid="stMainBlockContainer"],
-    .block-container { padding: 20px 20px 56px; }
-    .st-key-echo-hero { padding: 32px; }
-    .st-key-echo-hero h1 { font-size: 38px; }
+    .block-container { padding: 18px 22px 56px; }
+    .st-key-echo-hero { padding: 32px 0 36px 22px; }
+    .st-key-echo-hero h1.ec-hero-title { font-size: 42px; letter-spacing: -1px; }
+    .ec-masthead { grid-template-columns: 1fr auto; }
+    .ec-nav { display: none; }
+    .ec-sec { grid-template-columns: 1fr; row-gap: 4px; }
+    .ec-sec-kicker, .ec-sec h2, .ec-sec p { grid-column: 1; grid-row: auto; }
+    .ec-sec-kicker { padding-top: 0; }
+    .ec-sec h2 { font-size: 31px; }
+    .ec-cap { min-height: 0; }
   }
 
   @media (max-width: 640px) {
-    .st-key-echo-hero { padding: 24px; border-radius: var(--ec-radius-card); }
-    .st-key-echo-hero h1 { font-size: 30px; }
-    .ec-hero-lead { font-size: 16px !important; }
-    .ec-sec h2 { font-size: 24px; }
-    .st-key-echo-settings,
+    .ec-masthead { grid-template-columns: 1fr; gap: 10px; }
+    .ec-edition { text-align: left; }
+    .st-key-echo-hero { padding: 26px 0 30px 18px; box-shadow: inset 2px 0 0 var(--ec-red); }
+    .st-key-echo-hero h1.ec-hero-title { font-size: 34px; letter-spacing: -.8px; }
+    .ec-hero-lead { font-size: 15px !important; }
+    .ec-proof { transform: none; box-shadow: 6px 6px 0 rgba(28, 26, 23, .07); }
+    .ec-proof-wrap { padding: 18px 0 0; }
+    .ec-cap-grid { grid-template-columns: 1fr; }
+    .ec-cap:nth-child(odd) { border-right: 0; }
+    .ec-steps { grid-template-columns: 1fr; }
+    .ec-step, .ec-step:not(:first-child) { padding: 18px 0; border-right: 0; border-bottom: 1px solid var(--ec-hairline); }
+    .ec-step:last-child { border-bottom: 0; }
     .st-key-echo-single-input,
-    .st-key-echo-batch-input { padding: 18px; }
+    .st-key-echo-batch-input,
+    .st-key-echo-settings { padding: 16px; }
+    .ec-sec h2 { font-size: 27px; }
+    .ec-hero-meta span { padding: 0 9px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1019,6 +1819,7 @@ CUSTOM_CSS = """
     }
   }
 </style>
+
 """
 st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
 
@@ -1049,15 +1850,15 @@ def _to_ratio(value) -> float:
 def _grade(score) -> tuple[str, str, str]:
     """按综合分给一个等级、前景色和浅底色。"""
     if score is None:
-        return "未评估", "#5c6c7a", "#eef1f3"
+        return "未评估", "#575146", "#ebe5d9"
     v = float(score)
     if v >= 85:
-        return "优秀", "#00684a", "#c3f0d2"
+        return "优秀", "#234f3b", "#dce8de"
     if v >= 70:
-        return "良好", "#003d4f", "#e3ecef"
+        return "良好", "#35586c", "#e1e9ee"
     if v >= 55:
-        return "一般", "#946f3f", "#fff8e0"
-    return "偏低", "#a51d1d", "#fde8e8"
+        return "一般", "#7a5514", "#f3e6c9"
+    return "偏低", "#8e2f1d", "#f3ddd6"
 
 
 def _status(status: str) -> dict:
@@ -1136,82 +1937,221 @@ _weights_html = "".join(
     f'<div class="ec-weight-track"><div class="ec-weight-fill" style="width:{weight}%"></div></div>'
     for label, weight in _weight_rows
 )
-_legend_html = "".join(
-    f'<div class="ec-legend-row">{_badge(key)}<span>{html.escape(meta["desc"])}</span></div>'
-    for key, meta in STATUS_META.items()
-)
 _sidebar_html = f"""
-<div class="ec-side-brand">
-  <div class="ec-side-mark">E</div>
-  <div>
-    <div class="ec-side-name">Echoes</div>
-    <div class="ec-side-sub">Cross-lingual fidelity</div>
-  </div>
-</div>
-<p class="ec-side-copy">把原文和它的传播版本（翻译 / 摘要 / 转述）逐条对齐，
-检查信息在传播中是否保留、弱化或走样。</p>
+<div class="ec-side-label">Margin notes / 方法边注</div>
+<p class="ec-side-copy">一次检验看四件事：主张有没有保留、细节是否一致、
+立场语气是否偏移、来源还能不能追溯。</p>
 <div class="ec-side-label">四维评分</div>
 {_weights_html}
-<div class="ec-side-label" style="margin-top:24px">状态图例</div>
-{_legend_html}
-<div class="ec-side-note">本工具只比较两段文本之间的信息保真度，
-不判断原文主张本身是否真实。</div>
+<div class="ec-side-label" style="margin-top:24px">状态读法</div>
+<p class="ec-side-key">绿＝保留　琥珀＝弱化<br>红＝遗漏 / 矛盾<br>灰＝需复核</p>
+<a class="ec-side-jump" href="#try">开始试用 →</a>
 """
 with st.sidebar:
     st.markdown(_sidebar_html, unsafe_allow_html=True)
 
 # ============================================================
-# 5. 页头
+# 5. 报头、首屏、能力与运行方式
 # ============================================================
 
+llm_ready = is_available()
+_llm_state = "MODEL READY" if llm_ready else "SAFE MODE"
+_llm_class = "ec-live" if llm_ready else "ec-live ec-live--off"
+
+st.markdown(
+    f"""
+    <header class="ec-masthead" id="top">
+      <a class="ec-brand" href="#top">Echoes<em>.</em>
+        <span>Cross-lingual fidelity desk</span></a>
+      <nav class="ec-nav">
+        <a href="#capabilities">能查出什么</a>
+        <a href="#method">怎么运行</a>
+        <a href="#try">开始试用</a>
+      </nav>
+      <div class="ec-edition">Specimen 026 · 2026<br>
+        <span class="{_llm_class}">{_llm_state}</span></div>
+    </header>
+    """,
+    unsafe_allow_html=True,
+)
+
+_PROOF_HTML = """
+<div class="ec-proof-wrap">
+  <div class="ec-proof">
+    <div class="ec-proof-head"><span>Proof / 026</span><span>EN → ZH</span></div>
+    <div class="ec-proof-pair">
+      <div class="ec-proof-label">原文 · S1</div>
+      <p class="ec-proof-src">It's not just you — recent research showed
+        <mark>nature can regulate our sense of time</mark>.</p>
+      <div class="ec-proof-label">译文 · T1</div>
+      <p class="ec-proof-tgt">不仅仅是你，最近的研究表明，大自然可以调节我们的时间感。</p>
+      <div class="ec-mark ec-mark--ok"><span>✓ 完整保留</span><b>置信度 0.99</b></div>
+    </div>
+    <div class="ec-proof-pair">
+      <div class="ec-proof-label">原文 · S2</div>
+      <p class="ec-proof-src">The effect
+        <span class="ec-circle">may be permanent</span>.</p>
+      <div class="ec-proof-label">译文 · T2</div>
+      <p class="ec-proof-tgt ec-proof-tgt--bad">该研究证实这种影响是永久的。</p>
+      <div class="ec-mark ec-mark--bad"><span>✗ 矛盾</span><b>原文只说「可能」</b></div>
+    </div>
+    <div class="ec-proof-foot">
+      <div class="ec-stamp"><b>77.6</b><small>/ 100</small><span>部分走样</span></div>
+      <div class="ec-mini-bars">
+        <div class="ec-mini-bar"><span>主张保留</span>
+          <div class="ec-mini-track"><div class="ec-mini-fill" style="width:75%"></div></div>
+          <span>75</span></div>
+        <div class="ec-mini-bar"><span>细节一致</span>
+          <div class="ec-mini-track"><div class="ec-mini-fill" style="width:76.5%"></div></div>
+          <span>76.5</span></div>
+        <div class="ec-mini-bar"><span>立场语气</span>
+          <div class="ec-mini-track"><div class="ec-mini-fill" style="width:74.5%"></div></div>
+          <span>74.5</span></div>
+        <div class="ec-mini-bar"><span>可追溯</span>
+          <div class="ec-mini-track"><div class="ec-mini-fill" style="width:90%"></div></div>
+          <span>90</span></div>
+      </div>
+    </div>
+    <div class="ec-proof-caption">示意数据 · 展示输出结构，不是真实评分</div>
+  </div>
+</div>
+"""
+
 with st.container(key="echo-hero"):
-    hero_left, hero_right = st.columns([2.7, 1], gap="large")
+    hero_left, hero_right = st.columns([1.3, 1.05], gap="large")
     with hero_left:
         st.markdown(
-            '<div class="ec-eyebrow">Cross-lingual information fidelity</div>',
+            '<div class="ec-kicker">Specimen 026 · EN → ZH · 传播校验</div>',
             unsafe_allow_html=True,
         )
-        st.title("Echoes｜跨语言信息保真度评估")
+        st.markdown(
+            '<h1 class="ec-hero-title">译文哪里走了样，<br>'
+            '<em>逐条</em>标给你看。</h1>',
+            unsafe_allow_html=True,
+        )
         st.markdown(
             """
-            <p class="ec-hero-lead">逐条对齐原文与译文中的事实主张，
-            量化信息在传播中的保留、弱化与走样。</p>
-            <div class="ec-tags">
-              <span class="ec-tag">主张级对齐</span>
-              <span class="ec-tag">四维加权评分</span>
-              <span class="ec-tag">多轮稳定性提示</span>
-              <span class="ec-tag">CSV 批量</span>
+            <p class="ec-hero-lead">Echoes 把原文和译文拆成一条条事实主张，逐条对齐，
+            用四维评分和七种状态标出保留、弱化、增添与矛盾。为要发布产品文档、
+            README 和更新日志的独立开发者准备。</p>
+            <div class="ec-hero-actions">
+              <a class="ec-btn ec-btn--primary" href="#try">用示例文本试用 <span>↓</span></a>
+              <a class="ec-btn ec-btn--ghost" href="#capabilities">先看它能标出什么</a>
             </div>
+            <div class="ec-hero-meta">
+              <span>无需安装</span><span>兼容 OpenAI 协议</span>
+              <span>单篇 / CSV 批量</span><span>未配置密钥也能打开</span>
+            </div>
+            <p class="ec-hero-caveat">只比较两段文本之间的信息保真度，不判断原文主张本身是否真实。</p>
             """,
             unsafe_allow_html=True,
         )
     with hero_right:
-        st.markdown(
-            """
-            <div class="ec-spec">
-              <div class="ec-spec-title">System check</div>
-              <div class="ec-spec-row">
-                <span class="ec-spec-label">对齐粒度</span>
-                <span class="ec-spec-value">主张级</span>
-              </div>
-              <div class="ec-spec-row">
-                <span class="ec-spec-label">评分结构</span>
-                <span class="ec-spec-value">4 维加权</span>
-              </div>
-              <div class="ec-spec-row">
-                <span class="ec-spec-label">状态类型</span>
-                <span class="ec-spec-value ec-spec-value--green">7 种</span>
-              </div>
-              <div class="ec-spec-row">
-                <span class="ec-spec-label">失败策略</span>
-                <span class="ec-spec-value">安全降级</span>
-              </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+        st.markdown(_PROOF_HTML, unsafe_allow_html=True)
 
-llm_ready = is_available()
+# ---------- 能力 ----------
+st.markdown('<div id="capabilities" class="ec-anchor"></div>', unsafe_allow_html=True)
+_section_header(
+    "01 / 产品能力",
+    "不是笼统的「翻译好不好」，而是每条主张去了哪里。",
+    "首页直接给出你能拿到的证据：主张级对齐、四维加权、七种状态和批量导出。",
+)
+st.markdown(
+    """
+    <div class="ec-cap-grid">
+      <article class="ec-cap">
+        <div class="ec-cap-no">A / ALIGN</div>
+        <h3>主张级对齐</h3>
+        <p>先把两段文本拆成原子主张，再一条条配对。看得到哪句保留、哪句只留了一半、哪句是译文自己加的。</p>
+        <div class="ec-cap-visual ec-mini-pair">
+          <div class="ec-mini-line"><span class="ec-mini-id">S1</span>
+            <span>nature can regulate our sense of time</span></div>
+          <div class="ec-mini-line ec-mini-line--tgt"><span class="ec-mini-id">T1</span>
+            <span>大自然可以调节我们的时间感</span><span class="ec-mini-tag">✓ 保留</span></div>
+        </div>
+      </article>
+      <article class="ec-cap">
+        <div class="ec-cap-no">B / SCORE</div>
+        <h3>四维加权评分</h3>
+        <p>核心主张 35%、事实细节 30%、立场语气 20%、来源可追溯 15%。没有证据的维度不计分，其余重新归一化。</p>
+        <div class="ec-cap-visual">
+          <div class="ec-cap-bar"><span>主张 35%</span><i><b style="width:75%"></b></i><span>75</span></div>
+          <div class="ec-cap-bar"><span>细节 30%</span><i><b style="width:76.5%"></b></i><span>76.5</span></div>
+          <div class="ec-cap-bar"><span>语气 20%</span><i><b style="width:74.5%"></b></i><span>74.5</span></div>
+          <div class="ec-cap-bar"><span>来源 15%</span><i><b style="width:90%"></b></i><span>90</span></div>
+        </div>
+      </article>
+      <article class="ec-cap">
+        <div class="ec-cap-no">C / STATUS</div>
+        <h3>七种状态，一眼定位问题</h3>
+        <p>完整保留、部分保留、遗漏、增添、矛盾、语气变化、需复核。无法判断时明确写「需复核」，不拿 0 分冒充模型判断。</p>
+        <div class="ec-cap-visual ec-stamp-row">
+          <span class="ec-stamp-chip ec-stamp-chip--ok">完整保留</span>
+          <span class="ec-stamp-chip ec-stamp-chip--warn">部分保留</span>
+          <span class="ec-stamp-chip ec-stamp-chip--bad">遗漏</span>
+          <span class="ec-stamp-chip ec-stamp-chip--muted">增添</span>
+          <span class="ec-stamp-chip ec-stamp-chip--bad">矛盾</span>
+          <span class="ec-stamp-chip ec-stamp-chip--warn">语气变化</span>
+          <span class="ec-stamp-chip ec-stamp-chip--muted">需复核</span>
+        </div>
+      </article>
+      <article class="ec-cap">
+        <div class="ec-cap-no">D / BATCH</div>
+        <h3>批量与导出</h3>
+        <p>上传含 <code>source_text</code> / <code>translated_text</code> 的 CSV，一次跑完整个发布批次，输出分布统计、逐样本分数和 JSON。</p>
+        <div class="ec-cap-visual">
+          <table class="ec-mini-table">
+            <tr><td>source_text</td><td>原文</td></tr>
+            <tr><td>translated_text</td><td>译文</td></tr>
+            <tr><td>overall_score</td><td>77.6</td></tr>
+            <tr><td>export</td><td>Markdown / JSON</td></tr>
+          </table>
+        </div>
+      </article>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+# ---------- 运行方式 ----------
+st.markdown('<div id="method" class="ec-anchor"></div>', unsafe_allow_html=True)
+_section_header(
+    "02 / 运行方式",
+    "三段，跑完一次检验。",
+    "不训练模型，不建索引；一次请求内完成抽取、对齐和评分，结果始终可以退回人工复核。",
+)
+st.markdown(
+    """
+    <div class="ec-steps">
+      <div class="ec-step">
+        <div class="ec-step-no">01</div>
+        <h3>粘贴或上传</h3>
+        <p>单篇输入两段文本；批量上传含 <code>source_text</code> 和
+        <code>translated_text</code> 两列的 CSV。</p>
+      </div>
+      <div class="ec-step">
+        <div class="ec-step-no">02</div>
+        <h3>抽取并逐条对齐</h3>
+        <p>默认跑两轮对齐降低随机波动；状态或分数不一致时，结果会明确标为「不稳定」。</p>
+      </div>
+      <div class="ec-step">
+        <div class="ec-step-no">03</div>
+        <h3>复核证据并导出</h3>
+        <p>综合分、四维条和逐条明细一起看；可下载 Markdown 报告或完整 JSON。</p>
+      </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+# ---------- 试用 ----------
+st.markdown('<div id="try" class="ec-anchor"></div>', unsafe_allow_html=True)
+_section_header(
+    "03 / 开始试用",
+    "把一段原文和译文放进来。",
+    "先用示例文本跑一遍，再看批量。没有配置模型密钥也能打开，只是会走「需复核」的安全降级。",
+)
+
 if not llm_ready:
     _alert(
         "warning",
@@ -1222,13 +2162,16 @@ if not llm_ready:
     )
 
 with st.container(key="echo-settings"):
-    _section_header(
-        "Config / 分析设置",
-        "运行模式",
-        "单篇与批量共用同一个模型开关；关闭后只做分句演示，不产生自动评分。",
-        compact=True,
-    )
-    use_llm = st.checkbox("使用模型分析", value=llm_ready)
+    setting_left, setting_right = st.columns([3.2, 1], gap="large")
+    with setting_left:
+        st.markdown(
+            '<div class="ec-setting-label">Config / 运行模式</div>'
+            '<p class="ec-setting-copy">单篇与批量共用这个开关；关闭后只做分句演示，'
+            "不产生自动评分。</p>",
+            unsafe_allow_html=True,
+        )
+    with setting_right:
+        use_llm = st.checkbox("使用模型分析", value=llm_ready)
 
 # ============================================================
 # 6. 结果展示区（单篇用）
@@ -1244,7 +2187,7 @@ def _render_result(result: dict) -> None:
 
     st.markdown('<div class="ec-result-rule"></div>', unsafe_allow_html=True)
     _section_header(
-        "02 / 单篇结果",
+        "RESULT / 单篇结果",
         "保真度评估",
         "综合分衡量两段文本之间的信息保真度，不替代人工判断。",
     )
@@ -1305,12 +2248,12 @@ def _render_result(result: dict) -> None:
 
     # --- 四维得分 ---
     _section_header(
-        "03 / 评分维度",
+        "DIMENSIONS / 评分维度",
         "四维得分",
         "缺少证据的维度不计分，其余维度重新归一化。",
         compact=True,
     )
-    meter_colors = ["#00684a", "#00a35c", "#003d4f", "#5c6c7a"]
+    meter_colors = ["#2f6b4f", "#5d8a6f", "#35586c", "#786f60"]
     bars = "".join(
         _bar_row(
             item.get("label", key),
@@ -1324,7 +2267,7 @@ def _render_result(result: dict) -> None:
 
     # --- 对齐明细 ---
     _section_header(
-        "04 / 对齐明细",
+        "ALIGNMENT / 对齐明细",
         "逐条对齐",
         "每一行对应一组原文与译文主张；无法判断的项目明确标为「需复核」。",
         compact=True,
@@ -1357,7 +2300,7 @@ def _render_result(result: dict) -> None:
         _alert("info", "没有可展示的对齐明细")
 
     # --- 报告 ---
-    _section_header("05 / 导出", "报告", compact=True)
+    _section_header("EXPORT / 导出", "报告", compact=True)
     markdown = result.get("report_markdown", "")
     st.download_button(
         "下载 Markdown 报告",
@@ -1377,7 +2320,7 @@ tab_single, tab_batch = st.tabs(["单篇分析", "CSV 批量"])
 
 with tab_single:
     _section_header(
-        "01 / 单篇输入",
+        "SINGLE / 单篇输入",
         "原文与译文",
         "输入一段原文和它的译文，逐条查看信息保留情况。",
     )
@@ -1433,7 +2376,7 @@ with tab_single:
 def _render_batch_results(results: list[dict]) -> None:
     st.markdown('<div class="ec-result-rule"></div>', unsafe_allow_html=True)
     _section_header(
-        "02 / 批量结果",
+        "BATCH / 批量结果",
         "统计概览",
         "先看整体分布，再下钻到单个样本。",
     )
@@ -1488,7 +2431,7 @@ def _render_batch_results(results: list[dict]) -> None:
 
     with col_b:
         if dimension_sums:
-            meter_colors = ["#00684a", "#00a35c", "#003d4f", "#5c6c7a"]
+            meter_colors = ["#2f6b4f", "#5d8a6f", "#35586c", "#786f60"]
             avg_body = "".join(
                 _bar_row(
                     dlabel,
@@ -1516,7 +2459,7 @@ def _render_batch_results(results: list[dict]) -> None:
         )
 
     _section_header(
-        "03 / 样本明细",
+        "SAMPLES / 样本明细",
         "逐样本结果",
         "降级与不稳定状态会直接标在表格里，便于定位需要复核的样本。",
         compact=True,
@@ -1549,7 +2492,7 @@ def _render_batch_results(results: list[dict]) -> None:
 
 with tab_batch:
     _section_header(
-        "01 / 批量输入",
+        "BATCH / 批量输入",
         "上传 CSV",
         "上传含 source_text 和 translated_text 两列的 CSV，批量分析后直接看到分布统计和逐样本分数。",
     )
@@ -1577,3 +2520,14 @@ with tab_batch:
 
     if batch_results:
         _render_batch_results(batch_results)
+
+st.markdown(
+    """
+    <footer class="ec-footer">
+      <span>Echoes · 跨语言信息保真度评估</span>
+      <span>只比较两段文本之间的信息，不判断原文真假</span>
+      <span>Specimen 026 · 2026</span>
+    </footer>
+    """,
+    unsafe_allow_html=True,
+)
